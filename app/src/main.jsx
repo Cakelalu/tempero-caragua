@@ -18,6 +18,7 @@ import Post from './pages/Post'
 import Posts from './pages/Posts'
 import Register from "./pages/Register"
 import Profile from './pages/Profile'
+import Moderator from './pages/Moderator'
 import ForgotPassword from './pages/ForgotPassword'
 import ResetPassword from './pages/ResetPassword'
 import { ThemeProvider, initThemeMode } from "flowbite-react";
@@ -131,6 +132,7 @@ createRoot(document.getElementById('root')).render(
                 <Route path="/posts" element={<Posts />} />
                 <Route path="/posts/:id" element={<Post />} />
                 <Route path="/especiais-de-caragua" element={<Especiais />} />
+                <Route path="/moderador" element={<Moderator />} />
               </Route>
 
               <Route element={<AuthLayout />}>

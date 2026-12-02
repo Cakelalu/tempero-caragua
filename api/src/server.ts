@@ -9,6 +9,7 @@ import { adminRoutes } from './routes/admin.routes'
 import { userRoutes } from './routes/user.routes'
 import { guestRoutes } from './routes/guest.routes'
 import { imageRoutes } from './routes/image.routes'
+import { moderadorRoutes } from './routes/moderador.routes'
 import { prisma } from './libs/prisma'
 import { startPasswordResetCleanupJob } from './jobs/cleanup-password-reset'
 
@@ -47,6 +48,7 @@ server.use('/auth', authRoutes)
 server.use('/admin', adminRoutes)
 server.use('/user', userRoutes)
 server.use('/guest', guestRoutes)
+server.use('/moderador', moderadorRoutes)
 server.use('/', mainRoutes)
 
 server.listen(port, () => {

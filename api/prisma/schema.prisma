@@ -4,7 +4,6 @@ generator client {
 
 datasource db {
   provider = "mysql"
-  url      = env("DATABASE_URL")
 }
 
 model favorited {
@@ -41,41 +40,41 @@ model liked {
 }
 
 model post {
-  id              String      @id
-  slug            String      @unique(map: "Post_slug_key")
+  id              String       @id
+  slug            String       @unique(map: "Post_slug_key")
   titulo          String
-  conteudo        String    @db.Text
-  imagens         String?   @db.Text
-  legendas        String?   @db.Text
+  conteudo        String       @db.Text
+  imagens         String?      @db.Text
+  legendas        String?      @db.Text
   autorId         String
-  dataPostagem    DateTime    @default(now())
-  dataAtualizacao DateTime    @default(now())
+  dataPostagem    DateTime     @default(now())
+  dataAtualizacao DateTime     @default(now())
   dataDelecao     DateTime?
+  comentario      comentario[]
   favorited       favorited[]
   liked           liked[]
-  comentario      comentario[]
-  user            user        @relation(fields: [autorId], references: [id], map: "Post_autorId_fkey")
+  user            user         @relation(fields: [autorId], references: [id], map: "Post_autorId_fkey")
   tagged          tagged[]
 
   @@index([autorId], map: "Post_autorId_fkey")
 }
 
 model comentario {
-  id         String   @id @default(uuid())
-  conteudo   String   @db.Text
-  autorId    String
-  postSlug   String
-  createdAt  DateTime @default(now())
+  id          String    @id @default(uuid())
+  conteudo    String    @db.Text
+  autorId     String
+  postSlug    String
+  createdAt   DateTime  @default(now())
   dataDelecao DateTime?
-  autor      user     @relation(fields: [autorId], references: [id], map: "Comentario_autorId_fkey")
-  post       post     @relation(fields: [postSlug], references: [slug], map: "Comentario_postSlug_fkey")
+  autor       user      @relation(fields: [autorId], references: [id], map: "Comentario_autorId_fkey")
+  post        post      @relation(fields: [postSlug], references: [slug], map: "Comentario_postSlug_fkey")
 
   @@index([postSlug], map: "Comentario_postSlug_fkey")
   @@index([autorId], map: "Comentario_autorId_fkey")
 }
 
 model tag {
-  id     String   @id         @default(uuid())
+  id     String   @id @default(uuid())
   nome   String   @unique(map: "Tag_nome_key")
   tagged tagged[]
 }
@@ -92,31 +91,28 @@ model tagged {
 }
 
 model user {
-  id                                 String      @id @default(uuid())
-  nome                               String      @db.VarChar(300)
+  id                                 String          @id @default(uuid())
+  nome                               String          @db.VarChar(300)
   nomeUsuario                        String
   dataNascimento                     DateTime?
-  email                              String      @unique(map: "User_email_key")
+  email                              String          @unique(map: "User_email_key")
   numeroTel                          String?
-  imagemPerfil                       String?     @db.Text
+  imagemPerfil                       String?         @db.Text
   imagemBanner                       String?
-  biografia                          String?     @db.Text
+  biografia                          String?         @db.Text
   senha                              String
-  tipo                               user_tipo   @default(USER)
-  createdAt                          DateTime    @default(now())
-  updatedAt                          DateTime    @updatedAt
-  favorited                          favorited[]
-  followed_followed_perfilIdTouser   followed[]  @relation("followed_perfilIdTouser")
-  followed_followed_seguidorIdTouser followed[]  @relation("followed_seguidorIdTouser")
-  liked                              liked[]
-  comentario                         comentario[]
-  post                               post[]
+  tipo                               user_tipo       @default(USER)
+  createdAt                          DateTime        @default(now())
+  updatedAt                          DateTime        @updatedAt
   passwordReset                      passwordReset[]
-}
-
-enum user_tipo {
-  USER
-  MODERATOR
+  comentario                         comentario[]
+  favorited                          favorited[]
+  followed_followed_perfilIdTouser   followed[]      @relation("followed_perfilIdTouser")
+  followed_followed_seguidorIdTouser followed[]      @relation("followed_seguidorIdTouser")
+  liked                              liked[]
+  post                               post[]
+  denuncias                          denuncia[]
+  banimento                          banimento?
 }
 
 model passwordReset {
@@ -124,9 +120,8 @@ model passwordReset {
   userId    String
   token     String   @unique
   expiresAt DateTime
-  used      Boolean  @default(false)
   createdAt DateTime @default(now())
-
+  used      Boolean  @default(false)
   user      user     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([token])
@@ -143,4 +138,51 @@ model RevokedToken {
   createdAt DateTime @default(now())
 
   @@index([jti])
+}
+
+enum user_tipo {
+  USER
+  MODERATOR
+}
+
+enum denuncia_status {
+  PENDENTE
+  REVISADO
+  RESOLVIDO
+}
+
+model festival {
+  id        String   @id @default(uuid())
+  nome      String
+  descricao String?  @db.Text
+  dataInicio DateTime
+  dataFim   DateTime
+  local     String?
+  imagem    String?
+  criadoEm  DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+}
+
+model denuncia {
+  id             String   @id @default(uuid())
+  tipo           String
+  alvoId         String
+  motivo         String
+  descricao      String?  @db.Text
+  status         denuncia_status @default(PENDENTE)
+  criadoEm       DateTime @default(now())
+  usuarioDenunciouId String
+  usuarioDenunciou user @relation(fields: [usuarioDenunciouId], references: [id])
+}
+
+model banimento {
+  id        String   @id @default(uuid())
+  usuarioId String   @unique
+  motivo    String
+  dataInicio DateTime @default(now())
+  dataFim   DateTime?
+  ativo     Boolean  @default(true)
+  criadoEm  DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+  usuario   user     @relation(fields: [usuarioId], references: [id])
 }
