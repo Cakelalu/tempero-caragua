@@ -2,10 +2,17 @@ import { RequestHandler, Response } from "express"
 import { ExtendedRequest } from '../types/extended-request'
 import { prisma } from '../libs/prisma'
 
+function toStr(val: unknown): string | undefined {
+    if (val === undefined || val === null) return undefined
+    if (typeof val === 'string') return val
+    if (Array.isArray(val)) return typeof val[0] === 'string' ? val[0] : undefined
+    return undefined
+}
+
 // GET /moderador/posts-mais-curtidos
 export const getPostsMaisCurtidos: RequestHandler = async (req, res) => {
     try {
-        const limit = parseInt(req.query.limit as string) || 10
+        const limit = parseInt(toStr(req.query.limit) || "10") || 10
 
         const posts = await prisma.post.findMany({
             where: { dataDelecao: null },
@@ -17,11 +24,11 @@ export const getPostsMaisCurtidos: RequestHandler = async (req, res) => {
             take: limit,
         })
 
-        const resultado = posts.map((post) => ({
+        const resultado = posts.map((post: any) => ({
             id: post.id,
             slug: post.slug,
             titulo: post.titulo,
-            autorNome: post.autor.nomeUsuario,
+            autorNome: post.autor?.nomeUsuario,
             dataPostagem: post.dataPostagem,
             quantidadeCurtidas: post._count.liked,
         }))
@@ -36,7 +43,7 @@ export const getPostsMaisCurtidos: RequestHandler = async (req, res) => {
 // GET /moderador/usuarios-mais-postagens
 export const getUsuariosMaisPostagens: RequestHandler = async (req, res) => {
     try {
-        const limit = parseInt(req.query.limit as string) || 10
+        const limit = parseInt(toStr(req.query.limit) || "10") || 10
 
         const usuarios = await prisma.user.findMany({
             include: {
@@ -64,7 +71,7 @@ export const getUsuariosMaisPostagens: RequestHandler = async (req, res) => {
 // GET /moderador/ultimos-usuarios
 export const getUltimosUsuarios: RequestHandler = async (req, res) => {
     try {
-        const limit = parseInt(req.query.limit as string) || 10
+        const limit = parseInt(toStr(req.query.limit) || "10") || 10
 
         const usuarios = await prisma.user.findMany({
             select: {
@@ -89,7 +96,7 @@ export const getUltimosUsuarios: RequestHandler = async (req, res) => {
 // GET /moderador/historico-banimentos
 export const getHistoricoBanimentos: RequestHandler = async (req, res) => {
     try {
-        const limit = parseInt(req.query.limit as string) || 10
+        const limit = parseInt(toStr(req.query.limit) || "10") || 10
 
         const banimentos = await prisma.banimento.findMany({
             include: {
@@ -102,8 +109,8 @@ export const getHistoricoBanimentos: RequestHandler = async (req, res) => {
         const resultado = banimentos.map((b) => ({
             id: b.id,
             usuarioId: b.usuarioId,
-            nomeUsuario: b.usuario.nomeUsuario,
-            nome: b.usuario.nome,
+            nomeUsuario: b.usuario?.nomeUsuario,
+            nome: b.usuario?.nome,
             banidoEm: b.dataInicio,
             expiresAt: b.dataFim,
             ativo: b.ativo,
@@ -121,9 +128,10 @@ export const getHistoricoBanimentos: RequestHandler = async (req, res) => {
 export const desbanirUsuario: RequestHandler = async (req, res) => {
     try {
         const { id } = req.params
+        const idStr = Array.isArray(id) ? id[0] : id
 
         const banimento = await prisma.banimento.findUnique({
-            where: { id },
+            where: { id: idStr },
             include: { usuario: true },
         })
 
@@ -132,7 +140,7 @@ export const desbanirUsuario: RequestHandler = async (req, res) => {
         }
 
         await prisma.banimento.delete({
-            where: { id },
+            where: { id: idStr },
         })
 
         return res.json({ message: 'Banimento removido com sucesso' })
@@ -146,6 +154,7 @@ export const desbanirUsuario: RequestHandler = async (req, res) => {
 export const banirUsuario: RequestHandler = async (req: ExtendedRequest, res: Response) => {
     try {
         const { id: usuarioId } = req.params
+        const idStr = Array.isArray(usuarioId) ? usuarioId[0] : usuarioId
         const { motivo, dataFim } = req.body
 
         if (!motivo) {
@@ -154,7 +163,7 @@ export const banirUsuario: RequestHandler = async (req: ExtendedRequest, res: Re
 
         // Verifica se o usuário existe
         const usuario = await prisma.user.findUnique({
-            where: { id: usuarioId },
+            where: { id: idStr },
         })
 
         if (!usuario) {
@@ -168,13 +177,13 @@ export const banirUsuario: RequestHandler = async (req: ExtendedRequest, res: Re
 
         // Remove banimento existente se houver
         await prisma.banimento.deleteMany({
-            where: { usuarioId },
+            where: { usuarioId: idStr },
         })
 
         // Cria novo banimento
         await prisma.banimento.create({
             data: {
-                usuarioId,
+                usuarioId: idStr,
                 motivo,
                 dataFim: dataFim ? new Date(dataFim) : null,
                 ativo: true,
@@ -189,7 +198,7 @@ export const banirUsuario: RequestHandler = async (req: ExtendedRequest, res: Re
 }
 
 // POST /moderador/festival
-export const adicionarFestival: RequestHandler = async (req: ExtendedRequest, res: Response) => {
+export const adicionarFestival: RequestHandler = async (req, res) => {
     try {
         const { nome, descricao, dataInicio, dataFim, local, imagem } = req.body
 
@@ -218,8 +227,8 @@ export const adicionarFestival: RequestHandler = async (req: ExtendedRequest, re
 // GET /moderador/denuncias
 export const getDenuncias: RequestHandler = async (req, res) => {
     try {
-        const limit = parseInt(req.query.limit as string) || 10
-        const status = req.query.status as string
+        const limit = parseInt(toStr(req.query.limit) || "10") || 10
+        const status = toStr(req.query.status)
 
         const where: any = {}
         if (status) where.status = status
@@ -244,6 +253,7 @@ export const getDenuncias: RequestHandler = async (req, res) => {
 export const resolverDenuncia: RequestHandler = async (req, res) => {
     try {
         const { id } = req.params
+        const idStr = Array.isArray(id) ? id[0] : id
         const { status } = req.body
 
         if (!status || !['PENDENTE', 'REVISADO', 'RESOLVIDO'].includes(status)) {
@@ -251,7 +261,7 @@ export const resolverDenuncia: RequestHandler = async (req, res) => {
         }
 
         const denuncia = await prisma.denuncia.update({
-            where: { id },
+            where: { id: idStr },
             data: { status },
         })
 

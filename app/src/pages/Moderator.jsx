@@ -16,8 +16,8 @@ export default function Moderator() {
 
   // Modal states
   const [festivalModalOpen, setFestivalModalOpen] = useState(false);
-  [denunciasModalOpen, setDenunciasModalOpen] = useState(false);
-  [banirModalOpen, setBanirModalOpen] = useState(false);
+  const [denunciasModalOpen, setDenunciasModalOpen] = useState(false);
+  const [banirModalOpen, setBanirModalOpen] = useState(false);
 
   const API_URL = `${import.meta.env.VITE_PUBLIC_API_URL}/user`;
 
