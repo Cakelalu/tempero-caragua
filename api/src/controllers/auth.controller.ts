@@ -39,7 +39,8 @@ export const signIn: RequestHandler = async (req, res) => {
         user: {
             id: user.id,
             name: user.nome,
-            email: user.email
+            email: user.email,
+            tipo: user.tipo
         }
     })
 }
@@ -73,7 +74,7 @@ export const googleSignIn: RequestHandler = async (req, res) => {
         return res.status(401).json({ error: 'Não foi possível verificar o e-mail do Google' })
     }
 
-    const user = await getCachedUserByEmail(payload.email, () => findUserByEmail(payload.email))
+    const user = await getCachedUserByEmail(payload.email!, () => findUserByEmail(payload.email!))
     if (!user) {
         return res.status(403).json({ error: 'Este e-mail não possui cadastro. Crie uma conta antes de entrar com o Google.' })
     }
@@ -93,7 +94,8 @@ export const googleSignIn: RequestHandler = async (req, res) => {
         user: {
             id: user.id,
             name: user.nome,
-            email: user.email
+            email: user.email,
+            tipo: user.tipo
         }
     })
 }
@@ -132,7 +134,8 @@ export const signUp: RequestHandler = async (req, res) => {
             id: newUser.id,
             name: newUser.nome,
             username: newUser.nomeUsuario,
-            email: newUser.email
+            email: newUser.email,
+            tipo: newUser.tipo
         }
     })
 }
@@ -149,7 +152,8 @@ export const validate: RequestHandler = async (
         user: {
             id: req.user.id,
             nome: req.user.nome,
-            email: req.user.email
+            email: req.user.email,
+            tipo: req.user.tipo
         }
     })
 }
@@ -166,7 +170,8 @@ export const verifyToken: RequestHandler = (
         user: {
             id: req.user.id,
             nome: req.user.nome,
-            email: req.user.email
+            email: req.user.email,
+            tipo: req.user.tipo
         }
     })
 }
