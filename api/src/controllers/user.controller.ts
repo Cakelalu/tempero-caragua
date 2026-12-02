@@ -263,10 +263,17 @@ export const deleteAccount: RequestHandler = async (req: ExtendedRequest, res: R
             await transaction.liked.deleteMany({ where: { userId } })
             await transaction.favorited.deleteMany({ where: { userId } })
             if (postSlugs.length > 0) {
-                await transaction.liked.deleteMany({ where: { postSlug: { in: postSlugs } } })
-                await transaction.favorited.deleteMany({ where: { postSlug: { in: postSlugs } } })
-                await transaction.tagged.deleteMany({ where: { postSlug: { in: postSlugs } } })
-                await transaction.post.deleteMany({ where: { slug: { in: postSlugs } } })
+                for (const postSlug of postSlugs) {
+                    await transaction.post.delete({
+                        where: { slug: postSlug },
+                        include: {
+                            liked: true,
+                            favorited: true,
+                            tagged: true,
+                            comentario: true,
+                        }
+                    })
+                }
             }
             await transaction.followed.deleteMany({
                 where: {
@@ -508,10 +515,12 @@ export const deletePost: RequestHandler = async (req: ExtendedRequest, res) => {
         }
     }
 
+    // Exclui relações filhas e o post de forma atômica (evita FK constraints)
     await prisma.$transaction(async (tx) => {
-        await tx.liked.deleteMany({ where: { postSlug: slug } })
-        await tx.favorited.deleteMany({ where: { postSlug: slug } })
+        await tx.comentario.deleteMany({ where: { postSlug: slug } })
         await tx.tagged.deleteMany({ where: { postSlug: slug } })
+        await tx.favorited.deleteMany({ where: { postSlug: slug } })
+        await tx.liked.deleteMany({ where: { postSlug: slug } })
         await tx.post.delete({ where: { slug } })
     })
 
@@ -599,11 +608,15 @@ export const addFavoritePost: RequestHandler = async (req, res) => {
         // 3. Verifica se o post existe antes de favoritar
         const postExists = await prisma.post.findUnique({
             where: { slug: postSlug },
-            select: { id: true }
+            select: { id: true, dataDelecao: true }
         });
 
         if (!postExists) {
             return res.status(404).json({ error: 'Postagem não encontrada' });
+        }
+
+        if (postExists.dataDelecao !== null) {
+            return res.status(400).json({ error: 'Não é possível favoritar uma postagem excluída' });
         }
 
         // 4. Verifica se já existe favorito desse usuário neste post
@@ -611,22 +624,40 @@ export const addFavoritePost: RequestHandler = async (req, res) => {
             where: { userId: user.id, postSlug }
         });
 
-        if (existing) {
-            // Desfavoritar: remove o registro
-            await prisma.favorited.delete({ where: { id: existing.id } });
-            return res.status(200).json({ favorited: false, message: 'Post removido dos favoritos' });
-        }
-
-        // Favoritar: cria o registro
-        const created = await prisma.favorited.create({
-            data: {
-                id: v4(),
-                userId: user.id,
-                postSlug: postSlug
+        // Executa mutação e contagem em uma única transação (menos round-trips ao banco)
+        const [result, favoritesCount] = await prisma.$transaction(async (tx) => {
+            if (existing) {
+                await tx.favorited.delete({ where: { id: existing.id } });
+                const count = await tx.favorited.count({ where: { postSlug } });
+                return [{ favorited: false, message: 'Post removido dos favoritos' }, count] as const;
             }
+
+            const created = await tx.favorited.create({
+                data: {
+                    id: v4(),
+                    userId: user.id,
+                    postSlug: postSlug
+                }
+            });
+            const count = await tx.favorited.count({ where: { postSlug } });
+
+            // Busca dados resumidos do post para o frontend evitar fetch extra
+            const postData = await tx.post.findUnique({
+                where: { slug: postSlug },
+                select: {
+                    slug: true,
+                    titulo: true,
+                    imagens: true,
+                    _count: {
+                        select: { favorited: true }
+                    }
+                }
+            });
+
+            return [{ favorited: true, message: 'Post adicionado aos favoritos', favorited: created, post: postData }, count] as const;
         });
 
-        return res.status(200).json({ favorited: true, message: 'Post adicionado aos favoritos', favorited: created });
+        return res.status(200).json({ ...result, favoritesCount });
     } catch (error: any) {
         console.error('Erro ao favoritar postagem:', error);
 
@@ -680,33 +711,26 @@ export const likePost: RequestHandler = async (req, res) => {
             where: { userId: user.id, postSlug }
         });
 
-        if (existing) {
-            // Descurtir: remove o registro
-            await prisma.liked.delete({ where: { id: existing.id } });
-
-            // Conta quantas curtidas restam no post
-            const likesCount = await prisma.liked.count({
-                where: { postSlug }
-            });
-
-            return res.status(200).json({ liked: false, message: 'Curtida removida', likesCount });
-        }
-
-        // Curtir: cria o registro
-        await prisma.liked.create({
-            data: {
-                id: v4(),
-                userId: user.id,
-                postSlug
+        // Executa mutação e contagem em uma única transação (menos round-trips ao banco)
+        const [result, likesCount] = await prisma.$transaction(async (tx) => {
+            if (existing) {
+                await tx.liked.delete({ where: { id: existing.id } });
+                const count = await tx.liked.count({ where: { postSlug } });
+                return [{ liked: false, message: 'Curtida removida' }, count] as const;
             }
+
+            await tx.liked.create({
+                data: {
+                    id: v4(),
+                    userId: user.id,
+                    postSlug
+                }
+            });
+            const count = await tx.liked.count({ where: { postSlug } });
+            return [{ liked: true, message: 'Post curtido' }, count] as const;
         });
 
-        // Conta quantas curtidas o post tem agora
-        const likesCount = await prisma.liked.count({
-            where: { postSlug }
-        });
-
-        return res.status(200).json({ liked: true, message: 'Post curtido', likesCount });
+        return res.status(200).json({ ...result, likesCount });
 
     } catch (error: any) {
         console.error('Erro ao curtir o post:', error);
@@ -1174,8 +1198,9 @@ export const deleteComentario: RequestHandler = async (req, res) => {
             return res.status(403).json({ error: 'Você não tem permissão para excluir este comentário' });
         }
 
-        await prisma.comentario.delete({
-            where: { id }
+        await prisma.comentario.update({
+            where: { id },
+            data: { dataDelecao: new Date() }
         });
 
         return res.status(200).json({ message: 'Comentário excluído' });

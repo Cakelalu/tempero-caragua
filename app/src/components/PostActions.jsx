@@ -40,7 +40,24 @@ export default function PostActions({
     const [menuOpen, setMenuOpen] = useState(false);
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [deleting, setDeleting] = useState(false);
+    const [isLiking, setIsLiking] = useState(false);
+    const [isFavoriting, setIsFavoriting] = useState(false);
+    // Estados locais para optimistic update (inicializados com os props)
+    const [localIsLiked, setLocalIsLiked] = useState(isLiked);
+    const [localIsFavorited, setLocalIsFavorited] = useState(isFavorited);
+    const [localLikesCount, setLocalLikesCount] = useState(likesCount);
+    const [localFavoritesCount, setLocalFavoritesCount] = useState(favoritesCount);
+    const lastLikeClickRef = useRef(0);
+    const lastFavoriteClickRef = useRef(0);
     const menuRef = useRef(null);
+
+    // Sincroniza estados locais com os props quando o pai atualiza (após resposta do servidor)
+    useEffect(() => {
+        setLocalIsLiked(isLiked);
+        setLocalIsFavorited(isFavorited);
+        setLocalLikesCount(likesCount);
+        setLocalFavoritesCount(favoritesCount);
+    }, [isLiked, isFavorited, likesCount, favoritesCount]);
 
     const API_BASE_URL = (import.meta.env.VITE_PUBLIC_API_URL || "http://localhost:4500").replace(/\/$/, "");
 
@@ -93,6 +110,23 @@ export default function PostActions({
     const handleLike = async () => {
         if (!postSlug) return;
 
+        // Debounce: ignora cliques abaixo de 800 ms para evitar duplicação
+        const now = Date.now();
+        if (now - lastLikeClickRef.current < 800) return;
+        lastLikeClickRef.current = now;
+
+        setIsLiking(true);
+
+        // Estado otimístico: atualiza imediatamente a UI
+        const prevLiked = localIsLiked;
+        const prevCount = localLikesCount;
+        const optimisticLiked = !prevLiked;
+        const optimisticCount = prevLiked ? Math.max(0, prevCount - 1) : prevCount + 1;
+
+        setLocalIsLiked(optimisticLiked);
+        setLocalLikesCount(optimisticCount);
+        onLikeToggle?.(optimisticLiked, optimisticCount);
+
         try {
             const response = await fetch(`${API_BASE_URL}/user/post/${postSlug}/curtir`, {
                 method: "POST",
@@ -108,15 +142,41 @@ export default function PostActions({
             }
 
             const result = await response.json();
-            onLikeToggle?.(result.liked ?? !isLiked, result.likesCount ?? likesCount);
+            // Sincroniza com a verdade do servidor
+            setLocalIsLiked(result.liked ?? optimisticLiked);
+            setLocalLikesCount(result.likesCount ?? optimisticCount);
+            onLikeToggle?.(result.liked ?? optimisticLiked, result.likesCount ?? optimisticCount);
         } catch (error) {
+            // Reverte o estado otimístico em caso de falha
+            setLocalIsLiked(prevLiked);
+            setLocalLikesCount(prevCount);
+            onLikeToggle?.(prevLiked, prevCount);
             console.error("Erro ao curtir postagem:", error);
             alert(error.message || t("post.cannotLike", "Erro ao curtir a postagem."));
+        } finally {
+            setIsLiking(false);
         }
     };
 
     const handleFavorite = async () => {
         if (!postSlug) return;
+
+        // Debounce: ignora cliques abaixo de 800 ms para evitar duplicação
+        const now = Date.now();
+        if (now - lastFavoriteClickRef.current < 800) return;
+        lastFavoriteClickRef.current = now;
+
+        setIsFavoriting(true);
+
+        // Estado otimístico: atualiza imediatamente a UI
+        const prevFavorited = localIsFavorited;
+        const prevCount = localFavoritesCount;
+        const optimisticFavorited = !prevFavorited;
+        const optimisticCount = prevFavorited ? Math.max(0, prevCount - 1) : prevCount + 1;
+
+        setLocalIsFavorited(optimisticFavorited);
+        setLocalFavoritesCount(optimisticCount);
+        onFavoriteToggle?.(optimisticFavorited);
 
         try {
             const response = await fetch(`${API_BASE_URL}/user/post/${postSlug}/favoritar`, {
@@ -133,10 +193,19 @@ export default function PostActions({
             }
 
             const result = await response.json();
-            onFavoriteToggle?.(result.favorited ?? !isFavorited);
+            // Sincroniza com a verdade do servidor
+            setLocalIsFavorited(result.favorited ?? optimisticFavorited);
+            setLocalFavoritesCount(result.favoritesCount ?? optimisticCount);
+            onFavoriteToggle?.(result.favorited ?? optimisticFavorited);
         } catch (error) {
+            // Reverte o estado otimístico em caso de falha
+            setLocalIsFavorited(prevFavorited);
+            setLocalFavoritesCount(prevCount);
+            onFavoriteToggle?.(prevFavorited);
             console.error("Erro ao favoritar postagem:", error);
             alert(error.message || t("post.cannotFavorite", "Erro ao atualizar os favoritos."));
+        } finally {
+            setIsFavoriting(false);
         }
     };
 
@@ -148,30 +217,32 @@ export default function PostActions({
             <button
                 type="button"
                 onClick={handleLike}
-                aria-label={isLiked ? t("postActions.unlike", "Descurtir") : t("postActions.like", "Curtir")}
+                disabled={isLiking}
+                aria-label={localIsLiked ? t("postActions.unlike", "Descurtir") : t("postActions.like", "Curtir")}
                 className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-                    isLiked
+                    localIsLiked
                         ? "text-black bg-black/10 hover:bg-black/20 dark:text-white dark:bg-white/10"
                         : "text-black hover:text-black hover:bg-gray-50 dark:text-white dark:hover:text-pallete-green dark:hover:bg-[var(--color-pallete-gray-dark)]"
                 }`}
             >
-                <FiThumbsUp size={16} className={isLiked ? "text-black" : "text-black dark:text-white"} />
-                <span className={isLiked ? "text-black font-medium" : "text-black dark:text-white"}>{likesCount}</span>
+                <FiThumbsUp size={16} className={localIsLiked ? "text-black" : "text-black dark:text-white"} />
+                <span className={localIsLiked ? "text-black font-medium" : "text-black dark:text-white"}>{localLikesCount}</span>
             </button>
 
             {/* Botão Favoritar */}
             <button
                 type="button"
                 onClick={handleFavorite}
-                aria-label={isFavorited ? t("postActions.unfavorite", "Desfavoritar") : t("postActions.favorite", "Favoritar")}
+                disabled={isFavoriting}
+                aria-label={localIsFavorited ? t("postActions.unfavorite", "Desfavoritar") : t("postActions.favorite", "Favoritar")}
                 className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-                    isFavorited
+                    localIsFavorited
                         ? "text-black bg-black/10 hover:bg-black/20 dark:text-white dark:bg-white/10"
                         : "text-black hover:text-black hover:bg-gray-50 dark:text-white dark:hover:text-pallete-green dark:hover:bg-[var(--color-pallete-gray-dark)]"
                 }`}
             >
-                <FiStar size={16} className={isFavorited ? "text-black fill-black" : "text-black dark:text-white"} />
-                <span className={isFavorited ? "text-black font-medium" : "text-black dark:text-white"}>{favoritesCount}</span>
+                <FiStar size={16} className={localIsFavorited ? "text-black fill-black" : "text-black dark:text-white"} />
+                <span className={localIsFavorited ? "text-black font-medium" : "text-black dark:text-white"}>{localFavoritesCount}</span>
             </button>
 
             {/* Botão Comentários */}

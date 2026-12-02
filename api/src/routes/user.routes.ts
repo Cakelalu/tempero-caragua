@@ -1,5 +1,6 @@
 
 import { Router } from 'express'
+import rateLimit from 'express-rate-limit'
 import * as userController from '../controllers/user.controller'
 import * as mainController from '../controllers/main.controller'
 import { addPost, editPost } from '../controllers/user.controller'
@@ -7,13 +8,22 @@ import { auth } from '../middlewares/auth'
 
 export const userRoutes = Router()
 
+// Rate limiting específico para criação de comentários (protege contra spam)
+const commentCreateLimiter = rateLimit({
+    windowMs: 60 * 1000, // 1 minuto
+    max: 10, // 10 comentários por IP por minuto
+    message: { error: 'Muitos comentários. Tente novamente mais tarde.' },
+    standardHeaders: true,
+    legacyHeaders: false,
+})
+
 // Autenticação do ImageKit
 userRoutes.get('/imagekit/auth', auth, userController.getImageKitAuth)
 
 userRoutes.get('/favoritos', auth, userController.getFavoritePosts)
 userRoutes.post('/post/:slug/favoritar', auth, userController.addFavoritePost)
 userRoutes.post('/post/:slug/curtir', auth, userController.likePost)
-userRoutes.post('/post/:slug/comentarios', auth, userController.createComentario)
+userRoutes.post('/post/:slug/comentarios', auth, commentCreateLimiter, userController.createComentario)
 userRoutes.get('/post/:slug/comentarios', auth, userController.getComentariosPorPost)
 userRoutes.delete('/comentarios/:id', auth, userController.deleteComentario)
 userRoutes.get('/search', auth, userController.searchUsers)

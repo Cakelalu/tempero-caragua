@@ -28,7 +28,7 @@ export const getPost: RequestHandler = async (req, res) => {
                 }
             },
             _count: {
-                select: { liked: true, comentario: true }
+                select: { liked: true, comentario: true, favorited: true }
             }
         }
     })

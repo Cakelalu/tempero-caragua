@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { FiSend, FiUser, FiAlertCircle } from "react-icons/fi";
 import { toProxyUrl } from "../utils/imageProxy";
 import { withImageKitTransform } from "../utils/imageTransform";
@@ -16,18 +17,16 @@ import { useTranslation } from "react-i18next";
  * - onCommentRemoved: () => void (callback quando um comentário é removido)
  *
  * Funcionalidades:
- * - Listar comentários do post (paginado)
- * - Adicionar novo comentário
- * - Excluir próprio comentário (soft delete)
+ * - Listar comentários do post (paginado, com cache via React Query)
+ * - Adicionar novo comentário (optimistic update)
+ * - Excluir próprio comentário (optimistic update + soft delete)
  */
 export default function PostCommentsModal({ postSlug, isOpen, onClose, onCommentAdded, onCommentRemoved }) {
   const { t, i18n } = useTranslation();
-  const [comentarios, setComentarios] = useState([]);
+  const queryClient = useQueryClient();
+
   const [novoComentario, setNovoComentario] = useState("");
-  const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
-  const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [deletingCommentId, setDeletingCommentId] = useState(null);
@@ -46,13 +45,18 @@ export default function PostCommentsModal({ postSlug, isOpen, onClose, onComment
 
   const userLogged = getUserLogged();
 
-  const carregarComentarios = useCallback(async (pagina = 1, acumular = false) => {
-    setLoading(true);
-    setError("");
+  // ---------- Query: listar comentários (com cache) ----------
+  const [page, setPage] = useState(1);
+  const limit = 20;
 
-    try {
+  const {
+    data: comentariosData,
+    isFetching: comentariosFetching,
+  } = useQuery({
+    queryKey: ["comments", postSlug, page],
+    queryFn: async () => {
       const response = await fetch(
-        `${API_BASE_URL}/user/post/${postSlug}/comentarios?page=${pagina}&limit=20`,
+        `${API_BASE_URL}/user/post/${postSlug}/comentarios?page=${page}&limit=${limit}`,
         {
           method: "GET",
           headers: {
@@ -65,33 +69,153 @@ export default function PostCommentsModal({ postSlug, isOpen, onClose, onComment
       if (!response.ok) {
         if (response.status === 401) {
           window.dispatchEvent(new Event("auth-expired"));
-          return;
+          throw new Error("auth-expired");
         }
         throw new Error(t("post.cannotLoadComments", "Não foi possível carregar os comentários."));
       }
 
-      const data = await response.json();
+      return response.json();
+    },
+    enabled: !!postSlug && isOpen,
+    staleTime: 1000 * 60 * 2, // 2 minutos de cache
+  });
 
-      if (acumular) {
-        setComentarios((prev) => [...prev, ...data.comentarios]);
-      } else {
-        setComentarios(data.comentarios);
+  // Acumula comentários de todas as páginas já carregadas (suporte a "carregar mais")
+  const allComentarios = [];
+  let hasMore = false;
+  for (let p = 1; p <= page; p++) {
+    const data = queryClient.getQueryData(["comments", postSlug, p]);
+    if (data?.comentarios) allComentarios.push(...data.comentarios);
+    if (data?.pagination?.hasMore) hasMore = true;
+  }
+  const comentarios = allComentarios;
+  const loading = comentariosFetching && comentarios.length === 0;
+
+  // ---------- Mutation: criar comentário (optimistic) ----------
+  const createCommentMutation = useMutation({
+    mutationFn: async (conteudo) => {
+      const response = await fetch(
+        `${API_BASE_URL}/user/post/${postSlug}/comentarios`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify({ conteudo }),
+        }
+      );
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          window.dispatchEvent(new Event("auth-expired"));
+          throw new Error("auth-expired");
+        }
+        const data = await response.json().catch(() => null);
+        throw new Error(data?.error || t("post.cannotSendComment", "Não foi possível enviar o comentário."));
       }
 
-      setHasMore(data.pagination.hasMore);
-      setPage(pagina);
-    } catch (err) {
-      setError(err.message || t("post.cannotLoadComments", "Erro ao carregar comentários."));
-    } finally {
-      setLoading(false);
-    }
-  }, [postSlug, t]);
+      return response.json();
+    },
+    onMutate: async (conteudo) => {
+      // Cancela queries em andamento para este post
+      await queryClient.cancelQueries({ queryKey: ["comments", postSlug, page] });
 
-  useEffect(() => {
-    if (isOpen) {
-      carregarComentarios(1);
-    }
-  }, [isOpen, carregarComentarios]);
+      // Snapshot do estado anterior para possível rollback
+      const previous = queryClient.getQueryData(["comments", postSlug, page]);
+
+      // Comentário otimístico (aparece imediatamente)
+      const optimisticComment = {
+        id: `optimistic-${Date.now()}`,
+        conteudo,
+        autor: userLogged,
+        createdAt: new Date().toISOString(),
+      };
+
+      queryClient.setQueryData(["comments", postSlug, page], (old) => ({
+        ...old,
+        comentarios: [optimisticComment, ...(old?.comentarios ?? [])],
+        pagination: { ...old?.pagination, hasMore: true },
+      }));
+
+      return { previous };
+    },
+    onError: (err, conteudo, context) => {
+      // Rollback em caso de falha
+      if (context?.previous) {
+        queryClient.setQueryData(["comments", postSlug, page], context.previous);
+      }
+      if (err !== "auth-expired") {
+        setError(err.message || t("post.cannotSendComment", "Erro ao enviar comentário."));
+      }
+    },
+    onSuccess: (result) => {
+      // Substitui o comentário otimístico pelo real do servidor
+      queryClient.setQueryData(["comments", postSlug, page], (old) => ({
+        ...old,
+        comentarios: (old?.comentarios ?? []).map((c) =>
+          c.id?.startsWith("optimistic-") ? result.comentario : c
+        ),
+      }));
+      setNovoComentario("");
+      onCommentAdded?.();
+    },
+    onSettled: () => {
+      // Revalida a query para garantir consistência
+      queryClient.invalidateQueries({ queryKey: ["comments", postSlug, page] });
+    },
+  });
+
+  // ---------- Mutation: excluir comentário (optimistic) ----------
+  const deleteCommentMutation = useMutation({
+    mutationFn: async (id) => {
+      const response = await fetch(`${API_BASE_URL}/user/comentarios/${id}`, {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          window.dispatchEvent(new Event("auth-expired"));
+          throw new Error("auth-expired");
+        }
+        const data = await response.json().catch(() => null);
+        throw new Error(data?.error || t("post.cannotDeleteComment", "Não foi possível excluir o comentário."));
+      }
+
+      return response.json();
+    },
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: ["comments", postSlug, page] });
+
+      const previous = queryClient.getQueryData(["comments", postSlug, page]);
+
+      queryClient.setQueryData(["comments", postSlug, page], (old) => ({
+        ...old,
+        comentarios: (old?.comentarios ?? []).filter((c) => c.id !== id),
+      }));
+
+      return { previous };
+    },
+    onError: (err, id, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(["comments", postSlug, page], context.previous);
+      }
+      if (err !== "auth-expired") {
+        setError(err.message || t("post.cannotDeleteComment", "Erro ao excluir comentário."));
+      }
+    },
+    onSuccess: () => {
+      setConfirmDeleteId(null);
+      onCommentRemoved?.();
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["comments", postSlug, page] });
+    },
+  });
 
   const handleEnviarComentario = async (e) => {
     e.preventDefault();
@@ -103,35 +227,9 @@ export default function PostCommentsModal({ postSlug, isOpen, onClose, onComment
     setError("");
 
     try {
-      const response = await fetch(
-        `${API_BASE_URL}/user/post/${postSlug}/comentarios`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          credentials: "include",
-          body: JSON.stringify({ conteudo: novoComentario.trim() }),
-        }
-      );
-
-      if (!response.ok) {
-        if (response.status === 401) {
-          window.dispatchEvent(new Event("auth-expired"));
-          return;
-        }
-        const data = await response.json().catch(() => null);
-        throw new Error(data?.error || t("post.cannotSendComment", "Não foi possível enviar o comentário."));
-      }
-
-      const result = await response.json();
-
-      // Adiciona o novo comentário no topo da lista
-      setComentarios((prev) => [result.comentario, ...prev]);
-      setNovoComentario("");
-      onCommentAdded?.();
-    } catch (err) {
-      setError(err.message || t("post.cannotSendComment", "Erro ao enviar comentário."));
+      await createCommentMutation.mutateAsync(novoComentario.trim());
+    } catch {
+      // Erro já tratado no onError da mutation
     } finally {
       setSending(false);
     }
@@ -150,25 +248,9 @@ export default function PostCommentsModal({ postSlug, isOpen, onClose, onComment
 
     setDeletingCommentId(confirmDeleteId);
     try {
-      const response = await fetch(`${API_BASE_URL}/user/comentarios/${confirmDeleteId}`, {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-      });
-
-      if (!response.ok) {
-        const data = await response.json().catch(() => null);
-        throw new Error(data?.error || t("post.cannotDeleteComment", "Não foi possível excluir o comentário."));
-      }
-
-      setComentarios((prev) => prev.filter((c) => c.id !== confirmDeleteId));
-      setConfirmDeleteId(null);
-      onCommentRemoved?.();
-    } catch (err) {
-      setError(err.message || t("post.cannotDeleteComment", "Erro ao excluir comentário."));
-      setConfirmDeleteId(null);
+      await deleteCommentMutation.mutateAsync(confirmDeleteId);
+    } catch {
+      // Erro já tratado no onError da mutation
     } finally {
       setDeletingCommentId(null);
     }
@@ -287,8 +369,9 @@ export default function PostCommentsModal({ postSlug, isOpen, onClose, onComment
             {hasMore && (
               <button
                 type="button"
-                onClick={() => carregarComentarios(page + 1, true)}
-                className="w-full py-2 text-sm font-medium text-pallete-green hover:bg-pallete-green/10 dark:text-[var(--color-pallete-green-dark)] dark:hover:bg-[var(--color-pallete-green-dark)]/20 rounded-lg transition-colors"
+                onClick={() => setPage((p) => p + 1)}
+                disabled={comentariosFetching}
+                className="w-full py-2 text-sm font-medium text-pallete-green hover:bg-pallete-green/10 dark:text-[var(--color-pallete-green-dark)] dark:hover:bg-[var(--color-pallete-green-dark)]/20 rounded-lg transition-colors disabled:opacity-50"
               >
                 {t("post.loadMoreComments", "Carregar mais comentários")}
               </button>

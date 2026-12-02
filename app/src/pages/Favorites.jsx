@@ -68,10 +68,19 @@ export default function Favorites() {
 
       const result = await response.json();
 
-      // Atualiza a lista local
+      // Atualiza a lista local com dados do backend (sem fetch secundário)
       setFavorites((prev) => {
         if (result.favorited) {
-          // Se foi adicionado, já está na lista (não faz nada aqui)
+          const exists = prev.some((f) => f.postSlug === postSlug);
+          if (exists) return prev;
+
+          const post = result.post;
+          if (post) {
+            return [
+              ...prev,
+              { id: `fav-${postSlug}`, postSlug: post.slug, post },
+            ];
+          }
           return prev;
         }
         // Se foi removido, filtra
