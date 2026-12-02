@@ -1,19 +1,25 @@
 import { NavLink, useNavigate, useLocation } from "react-router-dom";
 import { useState, useRef, useEffect } from "react";
-import { CgProfile } from "react-icons/cg";
+import { CgProfile, CgShield } from "react-icons/cg";
 import { useTranslation } from "react-i18next";
 
 const API_BASE_URL = (
     import.meta.env.VITE_PUBLIC_API_URL || "http://localhost:4500"
 ).replace(/\/$/, "");
 
-export default function Menu() {
+interface MenuProps {
+  user: { id?: string; nome?: string; email?: string; tipo?: string };
+}
+
+export default function Menu({ user }: MenuProps) {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const [isOpen, setIsOpen] = useState<boolean>(false);
     const [confirmLogout, setConfirmLogout] = useState<boolean>(false);
     const menuRef = useRef<HTMLDivElement>(null);
     const location = useLocation();
+
+    const isModerator = user.tipo === 'MODERATOR';
 
     useEffect(() => {
         setIsOpen(false);
@@ -70,6 +76,12 @@ export default function Menu() {
                 <div className="absolute right-0 top-full z-50 mt-2 min-w-44 rounded-sm bg-pallete-background p-2 text-pallete-dark-green shadow-md dark:bg-[var(--color-pallete-card-dark)] dark:text-[var(--color-text-primary-dark)] dark:border dark:border-[var(--color-pallete-gray-dark)]">
                     <NavLink className="block px-3 py-2 hover:bg-pallete-light-green dark:hover:bg-[var(--color-pallete-light-green-dark)] dark:hover:text-[var(--color-text-primary-dark)]" to='/perfil'>{t("dropdownMenu.myAccount", "Minha conta")}</NavLink>
                     <NavLink className="block px-3 py-2 hover:bg-pallete-light-green dark:hover:bg-[var(--color-pallete-light-green-dark)] dark:hover:text-[var(--color-text-primary-dark)]" to='/editar-perfil'>{t("dropdownMenu.editProfile", "Editar perfil")}</NavLink>
+
+                    {isModerator && (
+                        <NavLink className="block px-3 py-2 hover:bg-pallete-light-green dark:hover:bg-[var(--color-pallete-light-green-dark)] dark:hover:text-[var(--color-text-primary-dark)] flex items-center gap-2" to='/moderador'>
+                            <CgShield size={16} /> {t("dropdownMenu.moderatorArea", "Área de Moderador 🔐")}
+                        </NavLink>
+                    )}
 
                     {confirmLogout ? (
                         <div className="p-2 border-t border-gray-100 dark:border-[var(--color-pallete-gray-dark)]">
