@@ -64,7 +64,7 @@ export default function Profile() {
     } finally {
       setLoading(false);
     }
-  }, [urlUserId, userLoggedId, API_URL]);
+  }, [urlUserId, API_URL, t]);
 
   // 4. Função otimizada para carregar apenas as próximas páginas de posts (Limite de 5)
   const carregarMaisPosts = async () => {
@@ -174,7 +174,8 @@ export default function Profile() {
   };
 
   useEffect(() => {
-    carregarPerfilCompleto();
+    const timer = setTimeout(() => carregarPerfilCompleto(), 0);
+    return () => clearTimeout(timer);
   }, [carregarPerfilCompleto]);
 
   // Trata o campo 'imagens' stringificado vindo do Prisma

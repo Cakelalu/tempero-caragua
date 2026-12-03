@@ -83,10 +83,11 @@ export default function Moderator() {
     } finally {
       setLoading(false);
     }
-  }, [userLogged]);
+  }, [userLogged, API_URL, t]);
 
   useEffect(() => {
-    carregarRelatorios();
+    const timer = setTimeout(() => carregarRelatorios(), 0);
+    return () => clearTimeout(timer);
   }, [carregarRelatorios]);
 
   const formatarTempoRestante = (expiresAt) => {

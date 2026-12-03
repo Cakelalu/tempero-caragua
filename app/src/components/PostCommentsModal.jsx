@@ -50,7 +50,6 @@ export default function PostCommentsModal({ postSlug, isOpen, onClose, onComment
   const limit = 20;
 
   const {
-    data: comentariosData,
     isFetching: comentariosFetching,
   } = useQuery({
     queryKey: ["comments", postSlug, page],

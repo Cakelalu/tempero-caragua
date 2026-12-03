@@ -94,7 +94,7 @@ export default function Login() {
         } finally {
             setGoogleLoading(false);
         }
-    }, [navigate]);
+    }, [navigate, t]);
 
     return (
         <main className="grid min-h-screen w-full grid-cols-1 overflow-hidden bg-pallete-dark-green-2 lg:h-screen lg:grid-cols-[61.3%_38.7%] dark:bg-[var(--color-pallete-dark-green-dark)]">

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { toProxyUrl } from "../utils/imageProxy";
 import { useTranslation } from "react-i18next";
 
@@ -12,7 +12,7 @@ export default function Favorites() {
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
 
-  const carregarFavoritos = async (pagina = 1, acumular = false) => {
+  const carregarFavoritos = useCallback(async (pagina = 1, acumular = false) => {
     try {
       setLoading(true);
       const response = await fetch(
@@ -49,9 +49,9 @@ export default function Favorites() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [t]);
 
-  const handleFavoriteToggle = async (postSlug, favorited) => {
+  const handleFavoriteToggle = async (postSlug) => {
     try {
       const response = await fetch(
         `${API_BASE_URL}/user/post/${postSlug}/favoritar`,
@@ -103,8 +103,9 @@ export default function Favorites() {
   };
 
   useEffect(() => {
-    carregarFavoritos(1);
-  }, []);
+    const timer = setTimeout(() => carregarFavoritos(1), 0);
+    return () => clearTimeout(timer);
+  }, [carregarFavoritos]);
 
   if (loading) {
     return (
@@ -183,7 +184,7 @@ export default function Favorites() {
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
-                      handleFavoriteToggle(post.slug, true);
+                      handleFavoriteToggle(post.slug);
                     }}
                     className="text-xs font-medium text-red-600 dark:text-red-400 hover:underline"
                   >

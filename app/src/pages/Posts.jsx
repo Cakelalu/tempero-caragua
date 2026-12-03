@@ -8,6 +8,8 @@ import { useTranslation } from "react-i18next";
 
 const API_BASE_URL = (import.meta.env.VITE_PUBLIC_API_URL || "http://localhost:4500").replace(/\/$/, "");
 
+const observerOptions = { threshold: 0.1 };
+
 export default function Posts() {
   const { t } = useTranslation();
 
@@ -27,9 +29,6 @@ export default function Posts() {
   const [searchPostsPage, setSearchPostsPage] = useState(1);
 
   // ---------- Refs para infinite scroll ---------- 
-  const recentesRef = useRef(null);
-  const destaquesRef = useRef(null);
-  const seguidoresRef = useRef(null);
   const usersRef = useRef(null);
 
   // ---------- Hook React Query: feed agregado (1 requisição para 3 seções) ---------- 
@@ -73,12 +72,11 @@ export default function Posts() {
 
   // ---------- Resetar página de pesquisa quando a query mudar ---------- 
   useEffect(() => {
-    setSearchPostsPage(1);
+    const timer = setTimeout(() => setSearchPostsPage(1), 0);
+    return () => clearTimeout(timer);
   }, [searchQuery]);
 
   // ---------- Infinite scroll (apenas para usuários) ---------- 
-  const observerOptions = { threshold: 0.1 };
-
   useEffect(() => {
     const obs4 = new IntersectionObserver((entries) => {
       if (entries[0].isIntersecting && usersData?.hasMore && !usersFetching) {
@@ -152,7 +150,7 @@ export default function Posts() {
   };
 
   // ---------- Renderização de uma seção de posts ---------- 
-  const renderSection = (section, items, loading, errorMsg, ref) => {
+  const renderSection = (section, items, loading, errorMsg) => {
     const isEmpty = items.length === 0 && !loading;
     return (
       <section key={section.key} className="mb-12">
@@ -328,22 +326,19 @@ export default function Posts() {
               SECTIONS[0],
               postsRecentesData,
               postsRecentesFetching,
-              postsRecentesError?.message,
-              recentesRef
+              postsRecentesError?.message
             )}
             {renderSection(
               SECTIONS[1],
               postsDestaquesData,
               postsDestaquesFetching,
-              postsDestaquesError?.message,
-              destaquesRef
+              postsDestaquesError?.message
             )}
             {renderSection(
               SECTIONS[2],
               postsSeguidoresData,
               postsSeguidoresFetching,
-              postsSeguidoresError?.message,
-              seguidoresRef
+              postsSeguidoresError?.message
             )}
           </>
         )}
