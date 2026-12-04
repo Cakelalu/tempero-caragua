@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { toProxyUrl } from "../utils/imageProxy";
 import { useTranslation } from "react-i18next";
+import { useToast } from "../context/ToastContext";
 
 const API_BASE_URL = (import.meta.env.VITE_PUBLIC_API_URL || "http://localhost:4500").replace(/\/$/, "");
 
 export default function Favorites() {
   const { t } = useTranslation();
+  const { show } = useToast();
   const [favorites, setFavorites] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -88,7 +90,7 @@ export default function Favorites() {
       });
     } catch (err) {
       console.error("Erro ao alternar favorito:", err);
-      alert(err.message || t("favorites.errorUpdatingFavorite", "Erro ao atualizar favorito."));
+      show(err.message || t("favorites.errorUpdatingFavorite", "Erro ao atualizar favorito."), "error");
     }
   };
 
@@ -142,7 +144,7 @@ export default function Favorites() {
           {t("favorites.title", "Meus Favoritos")}
         </h1>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {favorites.map((fav) => {
             const post = fav.post;
             if (!post) return null;

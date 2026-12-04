@@ -5,9 +5,11 @@ import { toProxyUrl } from '../utils/imageProxy';
 import { withImageKitTransform } from '../utils/imageTransform';
 import CreatePost from '../components/CreatePost';
 import { useTranslation } from "react-i18next";
+import { useToast } from "../context/ToastContext";
 
 export default function Profile() {
   const { t, i18n } = useTranslation();
+  const { show } = useToast();
   const { id: urlUserId } = useParams();
 
   const [isCreatePostOpen, setIsCreatePostOpen] = useState(false);
@@ -167,7 +169,7 @@ export default function Profile() {
       setProfile((prev) => prev ? { ...prev, stats: { ...prev.stats, postsCount: Math.max(0, prev.stats.postsCount - 1) } } : prev);
     } catch (error) {
       console.error('Erro ao excluir postagem:', error);
-      alert(error.message || t("profile.couldNotDeletePostMsg", "Erro ao excluir a publicação."));
+      show(error.message || t("profile.couldNotDeletePostMsg", "Erro ao excluir a publicação."), "error");
     } finally {
       setDeletingPostId(null);
     }
@@ -298,7 +300,7 @@ export default function Profile() {
           ) : (
             <>
               {/* Grid Responsivo das Publicações */}
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 grid-flow-row">
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 md:grid-cols-3 grid-flow-row">
                 {profile.id === userLoggedId && (
                   <button
                     aria-label="Criar publicação"

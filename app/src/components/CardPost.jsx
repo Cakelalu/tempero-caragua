@@ -49,11 +49,13 @@ export default function CardPost({
         >
             {/* Wrapper do banner: quadrado em mobile, retangular em desktop */}
             <div className="relative h-48 sm:h-64 w-full bg-gray-200 dark:bg-[var(--color-pallete-gray-dark)]">
-                {/* Imagem de fundo (desktop) */}
+                {/* Imagem quadrada estilo Instagram em mobile (foto em destaque, sem texto) */}
                 {bannerImage ? (
-                    <div
-                        className="absolute inset-0 bg-cover bg-center"
-                        style={{ backgroundImage: `url(${toProxyUrl(withImageKitTransform(bannerImage, { width: 1200, quality: 80, format: "webp" }))})` }}
+                    <img
+                        src={toProxyUrl(withImageKitTransform(bannerImage, { width: 800, quality: 70, format: "webp" }))}
+                        alt={title}
+                        className="block w-full h-full object-cover"
+                        loading="lazy"
                     />
                 ) : (
                     <div className="absolute inset-0 bg-gradient-to-r from-orange-400 to-amber-500 flex items-center justify-center">
@@ -61,13 +63,11 @@ export default function CardPost({
                     </div>
                 )}
 
-                {/* Imagem estilo Instagram em mobile (quadrada, ocupa a largura total do card) */}
+                {/* Imagem de fundo em desktop (substitui a img acima via CSS) */}
                 {bannerImage && (
-                    <img
-                        src={toProxyUrl(withImageKitTransform(bannerImage, { width: 800, quality: 70, format: "webp" }))}
-                        alt={title}
-                        className="hidden sm:block w-full h-full object-cover"
-                        loading="lazy"
+                    <div
+                        className="hidden sm:block absolute inset-0 bg-cover bg-center"
+                        style={{ backgroundImage: `url(${toProxyUrl(withImageKitTransform(bannerImage, { width: 1200, quality: 80, format: "webp" }))})` }}
                     />
                 )}
 
@@ -91,8 +91,8 @@ export default function CardPost({
                 </div>
             </div>
 
-            {/* Corpo do card */}
-            <div className="px-4 sm:px-5 pb-4 sm:pb-6 pt-2 sm:pt-10 text-left sm:text-center">
+            {/* Corpo do card: oculto em mobile, visível em desktop */}
+            <div className="hidden sm:block px-4 sm:px-5 pb-4 sm:pb-6 pt-2 sm:pt-10 text-left sm:text-center">
                 <h3
                     className="mb-1 sm:mb-1.5 font-bold text-gray-900 dark:text-[var(--color-text-primary-dark)] line-clamp-2 text-sm sm:text-base leading-tight"
                     style={{ WebkitLineClamp: 2 }}

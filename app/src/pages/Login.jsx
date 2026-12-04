@@ -2,9 +2,11 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { useState, useCallback } from "react";
 import { GoogleLoginButton } from "../components/GoogleLoginButton"
 import { useTranslation } from "react-i18next";
+import { useToast } from "../context/ToastContext";
 
 export default function Login() {
     const { t } = useTranslation();
+    const { show } = useToast();
     const [email, setEmail] = useState("");
     const [senha, setSenha] = useState("");
     const [googleLoading, setGoogleLoading] = useState(false);
@@ -66,9 +68,10 @@ export default function Login() {
         } catch (erro) {
             console.error("Erro no login:", erro);
 
-            alert(
+            show(
                 erro.message ||
-                t("login.couldNotConnect", "Não foi possível conectar ao servidor.")
+                t("login.couldNotConnect", "Não foi possível conectar ao servidor."),
+                "error"
             );
         }
     };
@@ -122,7 +125,7 @@ export default function Login() {
             navigate("/");
         } catch (erro) {
             console.error("Erro no login com Google:", erro);
-            alert(erro.message || t("login.couldNotConnect", "Não foi possível conectar ao servidor."));
+            show(erro.message || t("login.couldNotConnect", "Não foi possível conectar ao servidor."), "error");
         } finally {
             setGoogleLoading(false);
         }
@@ -217,7 +220,7 @@ export default function Login() {
                     clientId={KEY_GOOGLE || ""}
                     onSuccess={handleGoogleLogin}
                     onError={() => {
-                        alert(t("login.googleError", "Erro ao fazer login com o Google. Tente novamente."));
+                        show(t("login.googleError", "Erro ao fazer login com o Google. Tente novamente."), "error");
                     }}
                     disabled={googleLoading || !googleConfigured}
                 />

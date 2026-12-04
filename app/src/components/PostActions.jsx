@@ -2,6 +2,7 @@ import { FiThumbsUp, FiStar, FiMessageCircle, FiMoreHorizontal, FiTrash2, FiFlag
 import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import DenunciarPostModal from "../components/modals/DenunciarPostModal";
+import { useToast } from "../context/ToastContext";
 
 /**
  * PostActions
@@ -38,6 +39,7 @@ export default function PostActions({
     className = "",
 }) {
     const { t } = useTranslation();
+    const { show } = useToast();
     const [menuOpen, setMenuOpen] = useState(false);
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [deleting, setDeleting] = useState(false);
@@ -103,7 +105,7 @@ export default function PostActions({
             onPostDeleted?.();
         } catch (error) {
             console.error("Erro ao excluir postagem:", error);
-            alert(error.message || t("post.cannotDeletePost", "Erro ao excluir a postagem."));
+            show(error.message || t("post.cannotDeletePost", "Erro ao excluir a postagem."), "error");
         } finally {
             setDeleting(false);
         }
@@ -154,7 +156,7 @@ export default function PostActions({
             setLocalLikesCount(prevCount);
             onLikeToggle?.(prevLiked, prevCount);
             console.error("Erro ao curtir postagem:", error);
-            alert(error.message || t("post.cannotLike", "Erro ao curtir a postagem."));
+            show(error.message || t("post.cannotLike", "Erro ao curtir a postagem."), "error");
         } finally {
             setIsLiking(false);
         }
@@ -205,7 +207,7 @@ export default function PostActions({
             setLocalFavoritesCount(prevCount);
             onFavoriteToggle?.(prevFavorited);
             console.error("Erro ao favoritar postagem:", error);
-            alert(error.message || t("post.cannotFavorite", "Erro ao atualizar os favoritos."));
+            show(error.message || t("post.cannotFavorite", "Erro ao atualizar os favoritos."), "error");
         } finally {
             setIsFavoriting(false);
         }
@@ -339,7 +341,7 @@ export default function PostActions({
           onClose={() => setDenunciarModalOpen(false)}
           onSuccess={() => {
             setDenunciarModalOpen(false);
-            alert(t("moderator.denunciaEnviada", "Denúncia registrada com sucesso."));
+            show(t("moderator.denunciaEnviada", "Denúncia registrada com sucesso."), "success");
           }}
           alvoId={postSlug}
           tipo="post"

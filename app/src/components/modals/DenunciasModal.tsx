@@ -1,10 +1,17 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
 interface DenunciasModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
+}
+
+type ToastType = "success" | "error";
+
+interface Toast {
+  message: string;
+  type: ToastType;
 }
 
 export default function DenunciasModal({
@@ -16,8 +23,18 @@ export default function DenunciasModal({
   const [denuncias, setDenuncias] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [toast, setToast] = useState<Toast | null>(null);
 
-  if (!isOpen) return null;
+  const showToast = (message: string, type: ToastType) => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 5000);
+  };
+
+  useEffect(() => {
+    if (!isOpen) {
+      setToast(null);
+    }
+  }, [isOpen]);
 
   const carregarDenuncias = async () => {
     try {
@@ -37,6 +54,12 @@ export default function DenunciasModal({
     }
   };
 
+  useEffect(() => {
+    if (isOpen) {
+      carregarDenuncias();
+    }
+  }, [isOpen, carregarDenuncias]);
+
   const resolverDenuncia = async (id: string, status: string) => {
     try {
       const API_URL = (import.meta.env.VITE_PUBLIC_API_URL || "http://localhost:4500").replace(/\/$/, "");
@@ -47,10 +70,20 @@ export default function DenunciasModal({
         body: JSON.stringify({ status }),
       });
       if (!res.ok) throw new Error(t("moderator.erroResolverDenuncia", "Erro ao resolver denúncia."));
+
+      if (status === "RESOLVIDO") {
+        showToast(t("moderator.denunciaResolvida", "Denúncia resolvida com sucesso."), "success");
+      } else {
+        showToast(t("moderator.denunciaRevisada", "Denúncia marcada como revisada."), "success");
+      }
+
       onSuccess();
       carregarDenuncias();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("moderator.erroResolverDenuncia", "Erro ao resolver denúncia."));
+      showToast(
+        err instanceof Error ? err.message : t("moderator.erroResolverDenuncia", "Erro ao resolver denúncia."),
+        "error"
+      );
     }
   };
 
@@ -70,6 +103,37 @@ export default function DenunciasModal({
             ✕
           </button>
         </div>
+
+        {toast && (
+          <div
+            className={`mb-4 p-3 rounded-lg text-sm flex items-center gap-2 ${
+              toast.type === "success"
+                ? "bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-400 border border-green-100 dark:border-green-900/20"
+                : "bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-400 border border-red-100 dark:border-red-900/20"
+            }`}
+          >
+            {toast.type === "success" ? (
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M5 13l4 4L19 7"
+                />
+              </svg>
+            ) : (
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+            )}
+            <span>{toast.message}</span>
+          </div>
+        )}
 
         {error && (
           <div className="mb-4 p-3 rounded-lg bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-400 text-sm">

@@ -409,6 +409,8 @@
     "erroAdicionarPosts": "Erro ao adicionar posts ao festival.",
     "erroCarregarDenuncias": "Não foi possível carregar denúncias.",
     "erroResolverDenuncia": "Não foi possível resolver a denúncia.",
+    "denunciaResolvida": "Denúncia resolvida com sucesso.",
+    "denunciaRevisada": "Denúncia marcada como revisada.",
     "carregando": "Carregando...",
     "semDenuncias": "Nenhuma denúncia encontrada.",
     "tipoPost": "Post",

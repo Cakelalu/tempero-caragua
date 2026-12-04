@@ -5,29 +5,71 @@ export default function Footer() {
     const { t } = useTranslation();
     const navigate = useNavigate()
     const location = useLocation()
-    function navLinkClass({ isActive }) {
-        return isActive ? "text-pallete-dark-gray font-bold" : "text-pallete-light-orange hover:scale-[1.15] transition-all"
-    }
     function isAnchorActive(hash) {
         return location.hash === hash
     }
     return(
-        <footer className="flex flex-col items-center">
-            <div id="pt1" className="hidden lg:flex bg-pallete-green min-w-screen flex-row gap-10 justify-center py-1 dark:bg-[var(--color-pallete-green-dark)]">
-                <div id="logo" className="h-auto flex justify-center items-center cursor-pointer" onClick={() => {navigate('/')}}>
-                    <img src="/logo.webp" alt={t("common.logo", "Logo")} className="h-16 w-auto object-contain lg:h-20"/>
+        <footer className="flex flex-col items-center w-full bg-pallete-dark-green-2 dark:bg-[var(--color-pallete-dark-green-dark)] overflow-hidden">
+            {/* Seção superior - Navegação (apenas desktop) */}
+            <div className="hidden lg:flex w-full bg-pallete-green dark:bg-[var(--color-pallete-green-dark)] py-4 px-6 lg:px-8 border-b border-pallete-light-orange/30 dark:border-pallete-light-orange/20">
+                <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate('/')}>
+                        <img src="/logo.webp" alt={t("common.logo", "Logo")} className="h-10 w-auto object-contain" />
+                        <span className="text-base font-bold text-pallete-light-orange dark:text-pallete-light-orange">Tempero Caraguá</span>
+                    </div>
+
+                    <nav className="flex items-center gap-4">
+                        <NavLink to="/sobre-nos" 
+                            className={({ isActive }) => isActive 
+                                ? "text-pallete-dark-green dark:text-white font-medium px-3 py-2 rounded-lg bg-pallete-light-orange/10 dark:bg-pallete-light-orange/20" 
+                                : "text-pallete-light-yellow dark:text-pallete-light-orange hover:text-white dark:hover:text-white px-3 py-2 rounded-lg hover:bg-white/10 dark:hover:bg-white/10 transition-colors"
+                            }
+                        >
+                            {t("footer.about", "Sobre nós")}
+                        </NavLink>
+                        <NavLink to="/sobre-nos#desenvolvedores" 
+                            className={({ isActive }) => isAnchorActive('#desenvolvedores') 
+                                ? "text-pallete-dark-green dark:text-white font-medium px-3 py-2 rounded-lg bg-pallete-light-orange/10 dark:bg-pallete-light-orange/20" 
+                                : "text-pallete-light-yellow dark:text-pallete-light-orange hover:text-white dark:hover:text-white px-3 py-2 rounded-lg hover:bg-white/10 dark:hover:bg-white/10 transition-colors"
+                            }
+                        >
+                            {t("footer.developers", "Desenvolvedores")}
+                        </NavLink>
+                        <NavLink to="/sobre-nos#contato" 
+                            className={({ isActive }) => isAnchorActive('#contato') 
+                                ? "text-pallete-dark-green dark:text-white font-medium px-3 py-2 rounded-lg bg-pallete-light-orange/10 dark:bg-pallete-light-orange/20" 
+                                : "text-pallete-light-yellow dark:text-pallete-light-orange hover:text-white dark:hover:text-white px-3 py-2 rounded-lg hover:bg-white/10 dark:hover:bg-white/10 transition-colors"
+                            }
+                        >
+                            {t("footer.contact", "Contato")}
+                        </NavLink>
+                        <NavLink to="/sobre-nos#objetivos" 
+                            className={({ isActive }) => isAnchorActive('#objetivos') 
+                                ? "text-pallete-dark-green dark:text-white font-medium px-3 py-2 rounded-lg bg-pallete-light-orange/10 dark:bg-pallete-light-orange/20" 
+                                : "text-pallete-light-yellow dark:text-pallete-light-orange hover:text-white dark:hover:text-white px-3 py-2 rounded-lg hover:bg-white/10 dark:hover:bg-white/10 transition-colors"
+                            }
+                        >
+                            {t("footer.objective", "Objetivo")}
+                        </NavLink>
+                        <NavLink to="/sobre-nos#colaboradores" 
+                            className={({ isActive }) => isAnchorActive('#colaboradores') 
+                                ? "text-pallete-dark-green dark:text-white font-medium px-3 py-2 rounded-lg bg-pallete-light-orange/10 dark:bg-pallete-light-orange/20" 
+                                : "text-pallete-light-yellow dark:text-pallete-light-orange hover:text-white dark:hover:text-white px-3 py-2 rounded-lg hover:bg-white/10 dark:hover:bg-white/10 transition-colors"
+                            }
+                        >
+                            {t("footer.collaborators", "Colaboradores")}
+                        </NavLink>
+                    </nav>
                 </div>
-                <nav className="flex flex-col justify-end py-3">
-                    <NavLink to="/sobre-nos" className={navLinkClass}>{t("footer.about", "Sobre nós")}</NavLink>
-                    <NavLink to="/sobre-nos#desenvolvedores" className={() => isAnchorActive('#desenvolvedores') ? "text-pallete-dark-gray font-bold" : "text-pallete-light-orange hover:scale-[1.15] transition-all"}>{t("footer.developers", "Desenvolvedores")}</NavLink>
-                    <NavLink to="/sobre-nos#contato" className={() => isAnchorActive('#contato') ? "text-pallete-dark-gray font-bold" : "text-pallete-light-orange hover:scale-[1.15] transition-all"}>{t("footer.contact", "Contato")}</NavLink>
-                    <NavLink to="/sobre-nos#objetivos" className={() => isAnchorActive('#objetivos') ? "text-pallete-dark-gray font-bold" : "text-pallete-light-orange hover:scale-[1.15] transition-all"}>{t("footer.objective", "Objetivo")}</NavLink>
-                    <NavLink to="/sobre-nos#colaboradores" className={() => isAnchorActive('#colaboradores') ? "text-pallete-dark-gray font-bold" : "text-pallete-light-orange hover:scale-[1.15] transition-all"}>{t("footer.collaborators", "Colaboradores")}</NavLink>
-                </nav>
             </div>
 
-            <div id="pt2" className="bg-pallete-dark-green-2 min-w-screen flex flex-col items-center dark:bg-[var(--color-pallete-dark-green-dark)]">
-                <p className="text-pallete-light-green dark:text-[var(--color-pallete-light-green-dark)] py-2">{t("footer.copyright", "Tempero Caraguá – direitos reservados – &copy; Copyright 2026")}</p>
+            {/* Seção inferior - Copyright */}
+            <div className="w-full bg-pallete-dark-green-2 dark:bg-[var(--color-pallete-dark-green-dark)] py-3 px-4 sm:px-6 lg:px-8 border-t border-pallete-light-orange/20 dark:border-pallete-light-orange/10">
+                <div className="max-w-7xl mx-auto text-center">
+                    <p className="text-xs sm:text-sm text-pallete-light-green dark:text-[var(--color-pallete-light-green-dark)]">
+                        {t("footer.copyright", "Tempero Caraguá – direitos reservados – &copy; Copyright 2026")}
+                    </p>
+                </div>
             </div>
         </footer> 
     )
