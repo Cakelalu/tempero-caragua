@@ -215,9 +215,10 @@ export default function EditProfile() {
             setFeedback({ type: "error", message: "A nova senha e a confirmação devem ser iguais." });
             return;
         }
-        if (!/[!@#$%^&*(),.?":{}|<>_\-+=]/.test(Senha) || !/[a-z]/.test(Senha) || !/[A-Z]/.test(Senha) || !/[0-9]/.test(Senha) || Senha.length < 8) {
-            console.log('A senha deve seguir às regras estabelecidas')
-            return
+        const senhaRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$/
+        if (!senhaRegex.test(newPassword)) {
+            setFeedback({ type: "error", message: "A senha deve conter:\n-> 8 caracteres totais\n-> letras maiúsculas e minúsculas\n-> números\n-> caracteres especiais" });
+            return;
         }
         if (newPassword.length < 8) {
             setFeedback({ type: "error", message: "A nova senha deve ter pelo menos 8 caracteres." });

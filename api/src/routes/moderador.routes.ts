@@ -28,7 +28,15 @@ moderadorRoutes.post('/banir/:id', auth, moderadorOnly, moderadorController.bani
 
 // Festivais
 moderadorRoutes.post('/festival', auth, moderadorOnly, moderadorController.adicionarFestival)
+moderadorRoutes.get('/festivais', auth, moderadorOnly, moderadorController.getFestivais)
+moderadorRoutes.post('/festival/:id/posts', auth, moderadorOnly, moderadorController.adicionarPostAoFestival)
+moderadorRoutes.delete('/festival/:id/posts/:postSlug', auth, moderadorOnly, moderadorController.removerPostDoFestival)
 
 // Denúncias
 moderadorRoutes.get('/denuncias', auth, moderadorOnly, moderadorController.getDenuncias)
 moderadorRoutes.post('/denuncias/:id/resolver', auth, moderadorOnly, moderadorController.resolverDenuncia)
+
+// Requisições de post para festival (usuários solicitando inclusão)
+moderadorRoutes.get('/festival-requests', auth, moderadorOnly, moderadorController.getFestivalRequests)
+moderadorRoutes.post('/festival-requests/:id/aprovar', auth, moderadorOnly, moderadorController.aprovarFestivalRequest)
+moderadorRoutes.post('/festival-requests/:id/rejeitar', auth, moderadorOnly, moderadorController.rejeitarFestivalRequest)

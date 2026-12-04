@@ -78,8 +78,8 @@ export default function Menu({ user }: MenuProps) {
                     <NavLink className="block px-3 py-2 hover:bg-pallete-light-green dark:hover:bg-[var(--color-pallete-light-green-dark)] dark:hover:text-[var(--color-text-primary-dark)]" to='/editar-perfil'>{t("dropdownMenu.editProfile", "Editar perfil")}</NavLink>
 
                     {isModerator && (
-                        <NavLink className="block px-3 py-2 hover:bg-pallete-light-green dark:hover:bg-[var(--color-pallete-light-green-dark)] dark:hover:text-[var(--color-text-primary-dark)] flex items-center gap-2" to='/moderador'>
-                            <CgShield size={16} /> {t("dropdownMenu.moderatorArea", "Área de Moderador 🔐")}
+                        <NavLink className="block px-3 py-2 bg-amber-300 dark:bg-amber-700 hover:bg-pallete-light-yellow dark:hover:bg-[var(--color-pallete-light-green-dark)] dark:hover:text-[var(--color-text-primary-dark)] flex items-center gap-2" to='/moderador'>
+                            Moderador
                         </NavLink>
                     )}
 

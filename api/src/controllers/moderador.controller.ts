@@ -17,7 +17,7 @@ export const getPostsMaisCurtidos: RequestHandler = async (req, res) => {
         const posts = await prisma.post.findMany({
             where: { dataDelecao: null },
             include: {
-                autor: { select: { id: true, nome: true, nomeUsuario: true } },
+                user: { select: { id: true, nome: true, nomeUsuario: true } },
                 _count: { select: { liked: true } },
             },
             orderBy: { liked: { _count: 'desc' } },
@@ -28,7 +28,7 @@ export const getPostsMaisCurtidos: RequestHandler = async (req, res) => {
             id: post.id,
             slug: post.slug,
             titulo: post.titulo,
-            autorNome: post.autor?.nomeUsuario,
+            autorNome: post.user?.nomeUsuario,
             dataPostagem: post.dataPostagem,
             quantidadeCurtidas: post._count.liked,
         }))
@@ -202,8 +202,8 @@ export const adicionarFestival: RequestHandler = async (req, res) => {
     try {
         const { nome, descricao, dataInicio, dataFim, local, imagem } = req.body
 
-        if (!nome || !dataInicio || !dataFim) {
-            return res.status(400).json({ error: 'Nome, data de início e data de fim são obrigatórios' })
+        if (!nome || !dataInicio) {
+            return res.status(400).json({ error: 'Nome e data de início são obrigatórios' })
         }
 
         const festival = await prisma.festival.create({
@@ -211,7 +211,7 @@ export const adicionarFestival: RequestHandler = async (req, res) => {
                 nome,
                 descricao,
                 dataInicio: new Date(dataInicio),
-                dataFim: new Date(dataFim),
+                dataFim: dataFim ? new Date(dataFim) : null,
                 local,
                 imagem,
             },
@@ -266,8 +266,219 @@ export const resolverDenuncia: RequestHandler = async (req, res) => {
         })
 
         return res.json({ data: denuncia })
-    } catch (error) {
+    } catch (error: any) {
+        if (error.code === 'P2025') {
+            return res.status(404).json({ error: 'Denúncia não encontrada' })
+        }
         console.error('Erro ao resolver denúncia:', error)
         return res.status(500).json({ error: 'Erro ao resolver denúncia' })
+    }
+}
+
+// GET /moderador/festivais
+export const getFestivais: RequestHandler = async (_req, res) => {
+    try {
+        const festivais = await prisma.festival.findMany({
+            include: {
+                posts: {
+                    include: {
+                        post: {
+                            select: {
+                                id: true,
+                                slug: true,
+                                titulo: true,
+                            },
+                        },
+                    },
+                },
+            },
+            orderBy: { criadoEm: 'desc' },
+        })
+
+        const resultado = festivais.map((f) => ({
+            id: f.id,
+            nome: f.nome,
+            descricao: f.descricao,
+            dataInicio: f.dataInicio,
+            dataFim: f.dataFim,
+            local: f.local,
+            imagem: f.imagem,
+            criadoEm: f.criadoEm,
+            atualizadoEm: f.atualizadoEm,
+            postCount: f.posts?.length || 0,
+            posts: f.posts?.map((fp) => fp.post) || [],
+        }))
+
+        return res.json({ data: resultado })
+    } catch (error) {
+        console.error('Erro ao buscar festivais:', error)
+        return res.status(500).json({ error: 'Erro ao buscar festivais' })
+    }
+}
+
+// POST /moderador/festival/:id/posts
+export const adicionarPostAoFestival: RequestHandler = async (req, res) => {
+    try {
+        const { id } = req.params
+        const festivalId = Array.isArray(id) ? id[0] : id
+        const { postSlug } = req.body
+
+        if (!postSlug) {
+            return res.status(400).json({ error: 'postSlug é obrigatório' })
+        }
+
+        // Verifica se o festival existe
+        const festival = await prisma.festival.findUnique({
+            where: { id: festivalId },
+        })
+
+        if (!festival) {
+            return res.status(404).json({ error: 'Festival não encontrado' })
+        }
+
+        // Verifica se o post existe
+        const post = await prisma.post.findUnique({
+            where: { slug: postSlug },
+        })
+
+        if (!post) {
+            return res.status(404).json({ error: 'Post não encontrado' })
+        }
+
+        const festivalPost = await prisma.festivalPost.create({
+            data: {
+                festivalId,
+                postSlug,
+            },
+        })
+
+        return res.status(201).json({ data: festivalPost })
+    } catch (error: any) {
+        if (error.code === 'P2002') {
+            return res.status(409).json({ error: 'Este post já está associado a este festival' })
+        }
+        console.error('Erro ao adicionar post ao festival:', error)
+        return res.status(500).json({ error: 'Erro ao adicionar post ao festival' })
+    }
+}
+
+// DELETE /moderador/festival/:id/posts/:postSlug
+export const removerPostDoFestival: RequestHandler = async (req, res) => {
+    try {
+        const { id, postSlug } = req.params
+        const festivalId = Array.isArray(id) ? id[0] : id
+        const postSlugStr = Array.isArray(postSlug) ? postSlug[0] : postSlug
+
+        const festivalPost = await prisma.festivalPost.delete({
+            where: {
+                festivalId_postSlug: { festivalId, postSlug: postSlugStr },
+            },
+        })
+
+        return res.json({ data: festivalPost })
+    } catch (error: any) {
+        if (error.code === 'P2025') {
+            return res.status(404).json({ error: 'Post não encontrado neste festival' })
+        }
+        console.error('Erro ao remover post do festival:', error)
+        return res.status(500).json({ error: 'Erro ao remover post do festival' })
+    }
+}
+
+// GET /moderador/festival-requests - lista todas as requisições de post para festival
+export const getFestivalRequests: RequestHandler = async (_req, res) => {
+    try {
+        const requests = await prisma.festivalPostRequest.findMany({
+            include: {
+                post: { select: { id: true, slug: true, titulo: true } },
+                festival: { select: { id: true, nome: true } },
+                solicitante: { select: { id: true, nome: true, nomeUsuario: true, email: true } },
+            },
+            orderBy: { criadoEm: 'desc' },
+        })
+
+        return res.json({ data: requests })
+    } catch (error) {
+        console.error('Erro ao buscar requisições de festival:', error)
+        return res.status(500).json({ error: 'Erro ao buscar requisições de festival' })
+    }
+}
+
+// POST /moderador/festival-requests/:id/aprovar
+export const aprovarFestivalRequest: RequestHandler = async (req, res) => {
+    try {
+        const { id } = req.params
+        const idStr = Array.isArray(id) ? id[0] : id
+
+        const request = await prisma.festivalPostRequest.findUnique({
+            where: { id: idStr },
+            include: { festival: true },
+        })
+
+        if (!request) {
+            return res.status(404).json({ error: 'Requisição não encontrada' })
+        }
+
+        if (request.status !== 'PENDENTE') {
+            return res.status(400).json({ error: 'Requisição já foi processada' })
+        }
+
+        // Atualiza status para ACEITO
+        await prisma.festivalPostRequest.update({
+            where: { id: idStr },
+            data: { status: 'ACEITO' },
+        })
+
+        // Cria o vínculo entre festival e post
+        const existente = await prisma.festivalPost.findFirst({
+            where: {
+                festivalId: request.festivalId,
+                postSlug: request.postSlug,
+            },
+        })
+
+        if (!existente) {
+            await prisma.festivalPost.create({
+                data: {
+                    festivalId: request.festivalId,
+                    postSlug: request.postSlug,
+                },
+            })
+        }
+
+        return res.json({ message: 'Requisição aprovada com sucesso' })
+    } catch (error) {
+        console.error('Erro ao aprovar requisição de festival:', error)
+        return res.status(500).json({ error: 'Erro ao aprovar requisição de festival' })
+    }
+}
+
+// POST /moderador/festival-requests/:id/rejeitar
+export const rejeitarFestivalRequest: RequestHandler = async (req, res) => {
+    try {
+        const { id } = req.params
+        const idStr = Array.isArray(id) ? id[0] : id
+
+        const request = await prisma.festivalPostRequest.findUnique({
+            where: { id: idStr },
+        })
+
+        if (!request) {
+            return res.status(404).json({ error: 'Requisição não encontrada' })
+        }
+
+        if (request.status !== 'PENDENTE') {
+            return res.status(400).json({ error: 'Requisição já foi processada' })
+        }
+
+        await prisma.festivalPostRequest.update({
+            where: { id: idStr },
+            data: { status: 'REJEITADO' },
+        })
+
+        return res.json({ message: 'Requisição rejeitada' })
+    } catch (error) {
+        console.error('Erro ao rejeitar requisição de festival:', error)
+        return res.status(500).json({ error: 'Erro ao rejeitar requisição de festival' })
     }
 }

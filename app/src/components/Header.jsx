@@ -15,8 +15,7 @@ export default function Header() {
     const location = useLocation();
 
     useEffect(() => {
-        const timer = setTimeout(() => setMenuOpen(false), 0);
-        return () => clearTimeout(timer);
+        setMenuOpen(false);
     }, [location]);
 
     const [user, setUser] = useState(() => {
@@ -46,18 +45,18 @@ export default function Header() {
     }, []);
 
     return (
-        <header className="sticky top-0 z-50 bg-pallete-green py-1 px-4 lg:px-17 flex flex-col lg:flex-row justify-between items-center dark:bg-(--color-pallete-green-dark)]">
+        <header className="sticky top-0 z-50 bg-pallete-green py-1 px-4 lg:px-17 flex flex-col lg:flex-row justify-between items-center dark:bg-[var(--color-pallete-green-dark)]">
             <div className="w-full flex flex-row justify-between items-center lg:w-auto">
                 <NavLink to="/">
                     <img
                         src="/logo.webp"
                         alt={t("common.logo", "Logo")}
-                        className="w-16 h-12 lg:w-28 lg:h-23 object-contain"
+                        className="w-20 h-16 lg:w-28 lg:h-23 object-contain"
                     />
                 </NavLink>
 
                 <button
-                    className="lg:hidden text-pallete-light-yellow text-xl"
+                    className="lg:hidden text-pallete-light-yellow text-2xl"
                     onClick={() => setMenuOpen(!menuOpen)}
                     aria-label={t("header.menu", "Abrir menu")}
                 >
@@ -65,7 +64,7 @@ export default function Header() {
                 </button>
             </div>
 
-            <nav className={`${menuOpen ? "flex" : "hidden"} flex-col lg:flex lg:flex-row justify-evenly items-center gap-2 lg:gap-18 w-full lg:w-auto mt-2 lg:mt-0`}>
+            <nav className={`${menuOpen ? "flex" : "hidden"} flex-col lg:flex lg:flex-row justify-evenly items-center gap-4 lg:gap-18 w-full lg:w-auto mt-4 lg:mt-0`}>
                 <NavLink to="/especiais-de-caragua" className={navLinkClass}>
                     {t("header.specials", "Especiais de Caraguá")}
                 </NavLink>
@@ -80,15 +79,15 @@ export default function Header() {
                 </NavLink>
             </nav>
 
-            <div className={`${menuOpen ? "flex" : "hidden"} lg:flex h-max flex-col lg:flex-row justify-evenly items-center gap-2 lg:gap-8 w-full lg:w-auto mt-2 lg:mt-0`}>
+            <div className={`${menuOpen ? "flex" : "hidden"} lg:flex h-max flex-col lg:flex-row justify-evenly items-center gap-4 lg:gap-8 w-full lg:w-auto mt-4 lg:mt-0`}>
                 <Preferences />
             </div>
 
-            <div className={`${menuOpen ? "flex" : "hidden"} lg:flex h-max font-bold text-base mt-2 lg:mt-0`}>
+            <div className={`${menuOpen ? "flex" : "hidden"} lg:flex h-max font-bold text-xl mt-4 lg:mt-0`}>
                 {user ? (
                     <Menu user={user} />
                 ) : (
-                    <div className="flex flex-col lg:flex-row items-center gap-2 lg:gap-6 text-pallete-light-yellow">
+                    <div className="flex flex-col lg:flex-row items-center gap-4 lg:gap-6 text-pallete-light-yellow">
                         <NavLink to="/login">{t("header.login", "Entrar")}</NavLink>
 
                         <NavLink

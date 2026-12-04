@@ -11,6 +11,7 @@ export default function Moderator() {
   const [usuariosMaisPosts, setUsuariosMaisPosts] = useState([]);
   const [usuariosNovos, setUsuariosNovos] = useState([]);
   const [banimentos, setBanimentos] = useState([]);
+  const [requisicoesFestival, setRequisicoesFestival] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -30,7 +31,7 @@ export default function Moderator() {
     }
   }, []);
 
-  const userLogged = getUserLogged();
+  const [userLogged] = useState(getUserLogged());
 
   const carregarRelatorios = useCallback(async () => {
     setLoading(true);
@@ -78,16 +79,27 @@ export default function Moderator() {
       if (!bansRes.ok) throw new Error(t("moderator.erroBanimentos", "Não foi carregar histórico de banimentos."));
       const bansData = await bansRes.json();
       setBanimentos(bansData.data || bansData || []);
+
+      const reqsRes = await fetch(`${API_URL}/moderador/festival-requests`, {
+        method: 'GET',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+      });
+      if (!reqsRes.ok) throw new Error(t("moderator.erroGeral", "Erro ao carregar requisições de festival."));
+      const reqsData = await reqsRes.json();
+      setRequisicoesFestival(reqsData.data || reqsData || []);
     } catch (err) {
       setError(err.message || t("moderator.erroGeral", "Erro ao carregar relatórios."));
     } finally {
       setLoading(false);
     }
-  }, [userLogged, API_URL, t]);
+  }, [userLogged]);
 
   useEffect(() => {
-    const timer = setTimeout(() => carregarRelatorios(), 0);
-    return () => clearTimeout(timer);
+    async function load() {
+      await carregarRelatorios();
+    }
+    load();
   }, [carregarRelatorios]);
 
   const formatarTempoRestante = (expiresAt) => {
@@ -112,6 +124,36 @@ export default function Moderator() {
       carregarRelatorios();
     } catch (err) {
       setError(err.message || t("moderator.erroDesbanir", "Não foi possível desfazer o banimento."));
+    }
+  };
+
+  const aprovarRequisicao = async (requisicaoId) => {
+    try {
+      const res = await fetch(`${API_URL}/moderador/festival-requests/${requisicaoId}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'ACEITO' }),
+        credentials: 'include',
+      });
+      if (!res.ok) throw new Error(t("moderator.erroGeral", "Erro ao aprovar requisição."));
+      carregarRelatorios();
+    } catch (err) {
+      setError(err.message || t("moderator.erroGeral", "Erro ao aprovar requisição."));
+    }
+  };
+
+  const rejeitarRequisicao = async (requisicaoId) => {
+    try {
+      const res = await fetch(`${API_URL}/moderador/festival-requests/${requisicaoId}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'REJEITADO' }),
+        credentials: 'include',
+      });
+      if (!res.ok) throw new Error(t("moderator.erroGeral", "Erro ao rejeitar requisição."));
+      carregarRelatorios();
+    } catch (err) {
+      setError(err.message || t("moderator.erroGeral", "Erro ao rejeitar requisição."));
     }
   };
 
@@ -218,7 +260,7 @@ export default function Moderator() {
                           {post.autorNome || post.nomeUsuario || t("common.unknownAuthor", "Usuário")}
                         </td>
                         <td className="px-4 py-3 text-gray-600 dark:text-gray-300">
-                          {post.dataPostagem ? new Date(post.dataPostagem).toLocaleDateString('pt-BR') : '-'}
+                          {post.dataPostagem ? new Date(post.dataPostagem).toLocaleString('pt-BR') : '-'}
                         </td>
                         <td className="px-4 py-3 text-right font-bold text-pallete-green dark:text-[var(--color-pallete-green-dark)]">
                           {post.quantidadeCurtidas ?? post.curtidas ?? 0}
@@ -262,7 +304,7 @@ export default function Moderator() {
                           {u.nome || t("common.unknownAuthor", "Usuário")}
                         </td>
                         <td className="px-4 py-3 text-gray-600 dark:text-gray-300">
-                          {u.createdAt ? new Date(u.createdAt).toLocaleDateString('pt-BR') : '-'}
+                          {u.createdAt ? new Date(u.createdAt).toLocaleString('pt-BR') : '-'}
                         </td>
                         <td className="px-4 py-3 text-right font-bold text-pallete-green dark:text-[var(--color-pallete-green-dark)]">
                           {u.quantidadePosts ?? u.postCount ?? 0}
@@ -306,10 +348,10 @@ export default function Moderator() {
                           {u.nome || t("common.unknownAuthor", "Usuário")}
                         </td>
                         <td className="px-4 py-3 text-gray-600 dark:text-gray-300">
-                          {u.createdAt ? new Date(u.createdAt).toLocaleDateString('pt-BR') : '-'}
+                          {u.createdAt ? new Date(u.createdAt).toLocaleString('pt-BR') : '-'}
                         </td>
                         <td className="px-4 py-3 text-gray-600 dark:text-gray-300">
-                          {u.updatedAt ? new Date(u.updatedAt).toLocaleDateString('pt-BR') : '-'}
+                          {u.updatedAt ? new Date(u.updatedAt).toLocaleString('pt-BR') : '-'}
                         </td>
                       </tr>
                     ))
@@ -351,7 +393,7 @@ export default function Moderator() {
                           {b.nomeUsuario || b.nome || t("common.unknownAuthor", "Usuário")}
                         </td>
                         <td className="px-4 py-3 text-gray-600 dark:text-gray-300">
-                          {b.banidoEm || b.createdAt ? new Date(b.banidoEm || b.createdAt).toLocaleDateString('pt-BR') : '-'}
+                          {b.banidoEm || b.createdAt ? new Date(b.banidoEm || b.createdAt).toLocaleString('pt-BR') : '-'}
                         </td>
                         <td className="px-4 py-3 text-gray-600 dark:text-gray-300">
                           {formatarTempoRestante(b.expiresAt || b.dataFim)}
@@ -372,6 +414,69 @@ export default function Moderator() {
             </div>
           </section>
         </div>
+
+        {/* 5. Requisições de Posts para Festival */}
+        <section className="bg-white dark:bg-[var(--color-pallete-card-dark)] rounded-xl shadow-sm border border-gray-100 dark:border-[var(--color-pallete-gray-dark)] overflow-hidden">
+          <div className="p-4 border-b border-gray-100 dark:border-[var(--color-pallete-gray-dark)] flex justify-between items-center">
+            <h2 className="text-lg font-bold">{t("moderator.requisicoesFestival", "Requisições de Posts para Festival")}</h2>
+            <span className="px-2 py-1 rounded-full text-xs font-bold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
+              {requisicoesFestival.length}
+            </span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm divide-y divide-gray-100 dark:divide-[var(--color-pallete-gray-dark)]">
+              <thead>
+                <tr className="bg-gray-50 dark:bg-[var(--color-pallete-surface-dark)]">
+                  <th className="px-4 py-3 text-left text-gray-500 dark:text-gray-400 font-medium">{t("moderator.solicitante", "Solicitante")}</th>
+                  <th className="px-4 py-3 text-left text-gray-500 dark:text-gray-400 font-medium">{t("moderator.postPara", "Post para o festival")}</th>
+                  <th className="px-4 py-3 text-left text-gray-500 dark:text-gray-400 font-medium">{t("moderator.statusPendente", "Pendente")}</th>
+                  <th className="px-4 py-3 text-right text-gray-500 dark:text-gray-400 font-medium">{t("moderator.acao", "Ação")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {requisicoesFestival.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="px-4 py-8 text-center text-gray-500 dark:text-gray-400">
+                      {t("moderator.semRequisicoes", "Nenhuma requisição pendente.")}
+                    </td>
+                  </tr>
+                ) : (
+                  requisicoesFestival.map((r) => (
+                    <tr key={r.id} className="hover:bg-gray-50 dark:hover:bg-[var(--color-pallete-surface-dark)]/50">
+                      <td className="px-4 py-3 text-gray-900 dark:text-[var(--color-text-primary-dark)] font-medium">
+                        {r.usuario?.nome || r.usuario?.nomeUsuario || t("common.unknownAuthor", "Usuário")}
+                      </td>
+                      <td className="px-4 py-3 text-gray-600 dark:text-gray-300">
+                        {r.festival?.nome || t("common.naoDisponivel", "N/A")}
+                      </td>
+                      <td className="px-4 py-3 text-gray-600 dark:text-gray-300">
+                        <span className="px-2 py-1 rounded text-xs font-medium bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">
+                          {t("moderator.requisicaoPendente", "Pendente")}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="flex justify-end gap-2">
+                          <button
+                            onClick={() => aprovarRequisicao(r.id)}
+                            className="px-3 py-1 text-xs text-white bg-green-600 rounded hover:bg-green-700 font-medium transition-colors"
+                          >
+                            {t("moderator.aprovar", "Aprovar")}
+                          </button>
+                          <button
+                            onClick={() => rejeitarRequisicao(r.id)}
+                            className="px-3 py-1 text-xs text-red-600 bg-red-50 rounded hover:bg-red-100 font-medium transition-colors dark:text-red-400 dark:bg-red-900/20"
+                          >
+                            {t("moderator.rejeitar", "Rejeitar")}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
 
         {/* Modais */}
         <AdicionarFestivalModal

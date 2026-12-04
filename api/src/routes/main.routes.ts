@@ -11,3 +11,10 @@ mainRoutes.get('/health', (req, res) => {
 mainRoutes.get('/posts', authOptional, mainController.getPosts)
 mainRoutes.get('/posts/feed', authOptional, mainController.getPostsFeed)
 mainRoutes.get('/post/:slug', authOptional, mainController.getPost)
+
+// Festivais públicos
+mainRoutes.get('/festivais', authOptional, mainController.getFestivais)
+mainRoutes.get('/festivais/:slug', authOptional, mainController.getFestivalBySlug)
+
+// Requisição de post para festival
+mainRoutes.post('/post-festival-request', auth, mainController.solicitarPostParaFestival)

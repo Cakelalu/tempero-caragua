@@ -22,7 +22,8 @@ export default function Register() {
             return
         }
 
-        if (!/[!@#$%^&*(),.?":{}|<>_\-+=]/.test(Senha) || !/[a-z]/.test(Senha) || !/[A-Z]/.test(Senha) || !/[0-9]/.test(Senha) || Senha.length < 8) {
+        const senhaRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$/
+        if (!senhaRegex.test(Senha)) {
             console.log('A senha deve seguir às regras estabelecidas')
             return
         }

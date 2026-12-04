@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import CardPost from "../components/CardPost";
 import { useTranslation } from "react-i18next";
-import bgHome from "../assets/bg-home.svg";
 
 const API_BASE_URL = (import.meta.env.VITE_PUBLIC_API_URL || "http://localhost:4500").replace(/\/$/, "");
 
@@ -58,27 +57,10 @@ export default function Home() {
 
   return (
     <main className="">
-      <section className="relative w-full h-80">
-        <img
-          src={bgHome}
-          alt="Banner home"
-          className="w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-black/50" />
-        <div className="relative z-10 flex flex-col items-center justify-center h-full text-white px-4 sm:px-6 lg:px-8">
-          <h2 className="text-xl text-left sm:text-2xl font-semibold text-(--color-pallete-light-yellow) drop-shadow-md">
-            Está curioso sobre os festivais culinários de Caraguatatuba?
-          </h2>
-          <h3 className="text-xl text-left sm:text-1xl text-white drop-shadow-md">
-            Informe-se sobre os festivais da cidade, conheça os cozinheiros dos eventos e cadastre-se para não perder nenhuma novidade!
-          </h3>
-        </div>
-      </section>
-
-      <div className="bg-gray-50 min-h-0 dark:bg-(--color-pallete-surface-dark)]">
-        <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 w-full mx-auto px-4 max-w-full">
+      <div className="bg-gray-50 min-h-0 dark:bg-[var(--color-pallete-surface-dark)]">
+        <div className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 w-full max-w-7xl mx-auto px-4 max-w-full">
           {posts.length === 0 ? (
-            <p className="col-span-full text-center text-gray-500 dark:text-(--color-text-muted-dark)]">
+            <p className="col-span-full text-center text-gray-500 dark:text-[var(--color-text-muted-dark)]">
               {t("home.noPosts", "Nenhuma postagem disponível.")}
             </p>
           ) : (

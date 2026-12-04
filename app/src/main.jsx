@@ -1,18 +1,17 @@
-import { StrictMode } from 'react'
+import { StrictMode, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, useNavigate } from 'react-router-dom'
 import AuthLayout from './layouts/AuthLayout'
 import SiteLayout from './layouts/SiteLayout'
 import ErrorLayout from './layouts/ErrorLayout'
-import AuthListener from './components/AuthListener'
-import InactivityWatcher from './components/InactivityWatcher'
 import Contact from "./pages/Contact"
 import CreatePost from './pages/CreatePost'
 import EditProfile from './pages/EditProfile'
 import Especiais from './pages/Especiais'
 import Favorites from './pages/Favorites'
 import Festivals from './pages/Festivals'
+import Festival from './pages/Festival'
 import Home from "./pages/Home"
 import Login from "./pages/Login"
 import NotFound from "./pages/NotFound"
@@ -30,6 +29,78 @@ import { I18nextProvider } from 'react-i18next';
 import i18n from './i18n';
 
 initThemeMode();
+
+// Componente que escuta expiração de token e redireciona para o login
+function AuthListener() {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const handleAuthExpired = () => {
+      localStorage.removeItem("user");
+      window.dispatchEvent(new Event("auth-change"));
+      if (window.location.pathname !== "/login") {
+        navigate("/login");
+      }
+    };
+
+    window.addEventListener("auth-expired", handleAuthExpired);
+
+    return () => {
+      window.removeEventListener("auth-expired", handleAuthExpired);
+    };
+  }, [navigate]);
+
+  return null;
+}
+
+// Componente que controla inatividade real do usuário (8 minutos)
+function InactivityWatcher() {
+  const navigate = useNavigate();
+  const INACTIVITY_LIMIT = 8 * 60 * 1000; // 8 minutos
+
+  useEffect(() => {
+    let timeoutId;
+
+    const logoutOnInactivity = () => {
+      localStorage.removeItem("user");
+      window.dispatchEvent(new Event("auth-change"));
+      if (window.location.pathname !== "/login") {
+        navigate("/login");
+      }
+    };
+
+    const resetTimer = () => {
+      if (timeoutId) clearTimeout(timeoutId);
+      timeoutId = setTimeout(logoutOnInactivity, INACTIVITY_LIMIT);
+    };
+
+    const activityEvents = [
+      "mousedown",
+      "mousemove",
+      "keypress",
+      "keydown",
+      "scroll",
+      "touchstart",
+      "click",
+    ];
+
+    activityEvents.forEach((event) => {
+      window.addEventListener(event, resetTimer, true);
+    });
+
+    // Inicializa o timer ao montar
+    resetTimer();
+
+    return () => {
+      if (timeoutId) clearTimeout(timeoutId);
+      activityEvents.forEach((event) => {
+        window.removeEventListener(event, resetTimer, true);
+      });
+    };
+  }, [navigate]);
+
+  return null;
+}
 
 // Intercepta respostas 401 de qualquer fetch e dispara logout automático
 const originalFetch = window.fetch;
@@ -59,6 +130,7 @@ createRoot(document.getElementById('root')).render(
                 <Route path="/editar-perfil" element={<EditProfile />} />
                 <Route path="/favoritos" element={<Favorites />} />
                 <Route path="/festivais" element={<Festivals />} />
+                <Route path="/festival/:slug" element={<Festival />} />
                 <Route path="/posts" element={<Posts />} />
                 <Route path="/posts/:id" element={<Post />} />
                 <Route path="/especiais-de-caragua" element={<Especiais />} />

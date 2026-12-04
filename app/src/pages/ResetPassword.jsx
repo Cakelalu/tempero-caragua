@@ -16,13 +16,10 @@ export default function ResetPassword() {
     const API_URL = (import.meta.env.VITE_PUBLIC_API_URL || 'http://localhost:4500').replace(/\/$/, '')
 
     useEffect(() => {
-        const timer = setTimeout(() => {
-            if (!token) {
-                setError(t('resetPassword.tokenMissing', 'Token de redefinição não informado.'))
-            }
-        }, 0);
-        return () => clearTimeout(timer);
-    }, [token, t])
+        if (!token) {
+            setError(t('resetPassword.tokenMissing', 'Token de redefinição não informado.'))
+        }
+    }, [token])
 
     const handleSubmit = async (e) => {
         e.preventDefault()

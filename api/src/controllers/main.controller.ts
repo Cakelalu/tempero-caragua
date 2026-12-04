@@ -1,12 +1,7 @@
-import type { RequestHandler, Response } from "express"
-import z from 'zod'
-import { getUserById } from '../services/user.service'
-import { handleCover, createPostSlug, createPost } from "../services/post.service"
-import { coverToUrl } from "../utils/cover-to-url"
-import type { ExtendedRequest } from '../types/extended-request';
+import type { RequestHandler } from "express"
 import { prisma } from "../libs/prisma"
 
-export const getPost: RequestHandler = async (req, res) => {
+export const getPost: RequestHandler = async (req: any, res: any) => {
     const { slug } = req.params
     if (!slug) {
         return res.status(400).json({ error: 'Um slug é requerido' })
@@ -40,7 +35,7 @@ export const getPost: RequestHandler = async (req, res) => {
     res.status(200).json({ post })
 }
 
-export const getPostWithTags: RequestHandler = async (req, res) => {
+export const getPostWithTags: RequestHandler = async (req: any, res) => {
     if (!req.user) return
 
     const { tags } = req.query
@@ -58,7 +53,7 @@ export const getPostWithTags: RequestHandler = async (req, res) => {
     res.status(200).json({ posts })
 }
 
-export const getPostsFeed: RequestHandler = async (req, res) => {
+export const getPostsFeed: RequestHandler = async (req: any, res) => {
     try {
         const [recentes, populares, seguindo] = await Promise.all([
             prisma.post.findMany({
@@ -122,12 +117,12 @@ export const getPostsFeed: RequestHandler = async (req, res) => {
 
         res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=120')
         return res.status(200).json({ recentes, populares, seguindo });
-    } catch (error) {
+    } catch (_error) {
         return res.status(500).json({ error: 'Erro ao buscar feed de postagens' });
     }
 }
 
-export const getPosts: RequestHandler = async (req, res) => {
+export const getPosts: RequestHandler = async (req: any, res) => {
     try {
         res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=60')
         const { query } = req.query;
@@ -235,7 +230,190 @@ export const getPosts: RequestHandler = async (req, res) => {
             skip: skip
         });
         return res.status(200).json(posts);
-    } catch (error) {
+    } catch (_error) {
         return res.status(500).json({ error: 'Erro ao buscar postagens' });
+    }
+}
+
+// GET /festivais - lista todos os festivais públicos
+export const getFestivais = async (_req: any, res: any) => {
+    try {
+        const festivais = await prisma.festival.findMany({
+            include: {
+                posts: {
+                    include: {
+                        post: {
+                            select: {
+                                id: true,
+                                slug: true,
+                                titulo: true,
+                                imagens: true,
+                                dataPostagem: true,
+                                autorId: true,
+                            },
+                        },
+                    },
+                },
+            },
+            orderBy: { criadoEm: 'desc' },
+        })
+
+        const resultado = festivais.map((f: any) => ({
+            id: f.id,
+            nome: f.nome,
+            descricao: f.descricao,
+            dataInicio: f.dataInicio,
+            dataFim: f.dataFim,
+            local: f.local,
+            imagem: f.imagem,
+            criadoEm: f.criadoEm,
+            atualizadoEm: f.atualizadoEm,
+            postCount: f.posts?.length || 0,
+            posts: f.posts?.map((fp: any) => ({
+                ...fp.post,
+                imagens: fp.post.imagens ? JSON.parse(fp.post.imagens) : null,
+            })) || [],
+        }))
+
+        return res.status(200).json({ data: resultado })
+    } catch (error) {
+        console.error('Erro ao buscar festivais:', error)
+        return res.status(500).json({ error: 'Erro ao buscar festivais' })
+    }
+}
+
+// GET /festivais/:slug - busca um festival pelo nome (slug-like)
+export const getFestivalBySlug = async (req: any, res: any) => {
+    try {
+        const { slug } = req.params
+
+        // Busca por nome (case insensitive, permite espaços/hífens)
+        const festival = await prisma.festival.findFirst({
+            where: {
+                nome: {
+                    contains: slug,
+                    mode: 'insensitive',
+                },
+            },
+            include: {
+                posts: {
+                    include: {
+                        post: {
+                            include: {
+                                user: {
+                                    select: {
+                                        id: true,
+                                        nome: true,
+                                        nomeUsuario: true,
+                                        imagemPerfil: true,
+                                    },
+                                },
+                            },
+                            select: {
+                                id: true,
+                                slug: true,
+                                titulo: true,
+                                conteudo: true,
+                                imagens: true,
+                                legendas: true,
+                                autorId: true,
+                                dataPostagem: true,
+                                dataAtualizacao: true,
+                                user: true,
+                                _count: {
+                                    select: { liked: true, comentario: true },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        })
+
+        if (!festival) {
+            return res.status(404).json({ error: 'Festival não encontrado' })
+        }
+
+        const resultado = {
+            id: festival.id,
+            nome: festival.nome,
+            descricao: festival.descricao,
+            dataInicio: festival.dataInicio,
+            dataFim: festival.dataFim,
+            local: festival.local,
+            imagem: festival.imagem,
+            criadoEm: festival.criadoEm,
+            atualizadoEm: festival.atualizadoEm,
+            posts: festival.posts?.map((fp: any) => ({
+                ...fp.post,
+                imagens: fp.post.imagens ? JSON.parse(fp.post.imagens) : null,
+            })) || [],
+        }
+
+        return res.status(200).json({ data: resultado })
+    } catch (error) {
+        console.error('Erro ao buscar festival:', error)
+        return res.status(500).json({ error: 'Erro ao buscar festival' })
+    }
+}
+
+// POST /post-festival-request - usuário solicita inclusão de post em festival
+export const solicitarPostParaFestival: RequestHandler = async (req: any, res: any) => {
+    try {
+        const user = req.user
+        if (!user) {
+            return res.status(401).json({ error: 'Usuário não autenticado' })
+        }
+
+        const { postSlug, festivalId } = req.body
+        if (!postSlug || !festivalId) {
+            return res.status(400).json({ error: 'postSlug e festivalId são obrigatórios' })
+        }
+
+        // Verificar se o post existe
+        const post = await prisma.post.findUnique({
+            where: { slug: postSlug },
+            select: { id: true, slug: true, titulo: true }
+        })
+        if (!post) {
+            return res.status(404).json({ error: 'Postagem não encontrada' })
+        }
+
+        // Verificar se o festival existe
+        const festival = await prisma.festival.findUnique({
+            where: { id: festivalId },
+            select: { id: true, nome: true }
+        })
+        if (!festival) {
+            return res.status(404).json({ error: 'Festival não encontrado' })
+        }
+
+        // Verificar se já existe uma solicitação para este post neste festival
+        const existente = await prisma.festivalPostRequest.findFirst({
+            where: {
+                postSlug,
+                festivalId
+            }
+        })
+        if (existente) {
+            return res.status(409).json({ error: 'Já existe uma solicitação para este post neste festival' })
+        }
+
+        const solicitacao = await prisma.festivalPostRequest.create({
+            data: {
+                postSlug,
+                festivalId,
+                solicitanteId: user.id,
+                status: 'PENDENTE'
+            }
+        })
+
+        return res.status(201).json({
+            data: solicitacao,
+            message: 'Solicitação enviada com sucesso'
+        })
+    } catch (error) {
+        console.error('Erro ao solicitar post para festival:', error)
+        return res.status(500).json({ error: 'Erro ao solicitar inclusão de post no festival' })
     }
 }

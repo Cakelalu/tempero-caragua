@@ -23,12 +23,15 @@ const inputClassName =
 
 const labelClassName = "text-sm font-bold text-[#8f8f8f] dark:text-pallete-gray dark:text-[var(--color-text-muted-dark)]";
 
-function getRequestErrorMessage(error, fallback) {
-    return error instanceof Error && error.message ? error.message : fallback;
-}
-
 export default function EditProfile() {
     const { t } = useTranslation();
+
+    function getRequestErrorMessage(error, fallback) {
+        if (error instanceof TypeError) {
+            return t("common.couldNotConnect", "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.");
+        }
+        return error instanceof Error && error.message ? error.message : fallback;
+    }
     const [user] = useState(getStoredUser);
     const navigate = useNavigate();
     const [avatar, setAvatar] = useState(user.imagemPerfil || "");
@@ -71,7 +74,7 @@ export default function EditProfile() {
                 const response = await fetch(`${API_URL}/user/u/`, {
                     credentials: "include",
                 });
-                const data = await readResponse(response, t);
+                const data = await readResponse(response);
                 if (!isMounted) return;
 
                 if (!data.profile) {
@@ -103,55 +106,55 @@ export default function EditProfile() {
         return () => {
             isMounted = false;
         };
-    }, [t]);
+    }, []);
 
-async function readResponse(response, t) {
-    let data;
-    try {
-        data = await response.json();
-    } catch {
-        data = null;
-    }
+    async function readResponse(response) {
+        let data;
+        try {
+            data = await response.json();
+        } catch {
+            data = null;
+        }
 
-    if (!response.ok) {
-        if (response.status === 401) {
-            throw new Error(t("profile.sessionExpired", "Sua sessão expirou. Entre novamente para continuar."));
-        }
-        if (response.status === 413) {
-            throw new Error(t("profile.imageTooLarge", "A imagem excede o limite permitido de 5 MB."));
-        }
-        if (response.status === 409) {
-            throw new Error(t("profile.emailInUse", "Este e-mail já está sendo usado por outra conta."));
-        }
-        const apiError = data?.error;
-        if (typeof apiError === "string") {
-            throw new Error(apiError);
-        }
-        if (apiError && typeof apiError === "object") {
-            const fieldErrors = apiError.fieldErrors || apiError;
-            const fieldMessages = Object.values(fieldErrors).flat().filter(
-                (message) => typeof message === "string",
-            );
-            if (fieldMessages.length > 0) {
-                throw new Error(fieldMessages.join(" "));
+        if (!response.ok) {
+            if (response.status === 401) {
+                throw new Error(t("profile.sessionExpired", "Sua sessão expirou. Entre novamente para continuar."));
             }
+            if (response.status === 413) {
+                throw new Error(t("profile.imageTooLarge", "A imagem excede o limite permitido de 5 MB."));
+            }
+            if (response.status === 409) {
+                throw new Error(t("profile.emailInUse", "Este e-mail já está sendo usado por outra conta."));
+            }
+            const apiError = data?.error;
+            if (typeof apiError === "string") {
+                throw new Error(apiError);
+            }
+            if (apiError && typeof apiError === "object") {
+                const fieldErrors = apiError.fieldErrors || apiError;
+                const fieldMessages = Object.values(fieldErrors).flat().filter(
+                    (message) => typeof message === "string",
+                );
+                if (fieldMessages.length > 0) {
+                    throw new Error(fieldMessages.join(" "));
+                }
+            }
+            if (typeof data?.message === "string") {
+                throw new Error(data.message);
+            }
+            if (response.status === 502 || response.status === 503) {
+                throw new Error(t("profile.imageUploadUnavailable", "O envio de imagens está indisponível no momento. Tente novamente mais tarde."));
+            }
+            throw new Error(
+                `O servidor não conseguiu concluir a solicitação (erro ${response.status}). Tente novamente.`,
+            );
         }
-        if (typeof data?.message === "string") {
-            throw new Error(data.message);
-        }
-        if (response.status === 502 || response.status === 503) {
-            throw new Error(t("profile.imageUploadUnavailable", "O envio de imagens está indisponível no momento. Tente novamente mais tarde."));
-        }
-        throw new Error(
-            `O servidor não conseguiu concluir a solicitação (erro ${response.status}). Tente novamente.`,
-        );
+
+        if (!data) throw new Error("O servidor retornou uma resposta inválida.");
+        return data;
     }
 
-    if (!data) throw new Error("O servidor retornou uma resposta inválida.");
-    return data;
-}
-
-async function handleSaveProfile(event) {
+    async function handleSaveProfile(event) {
         event.preventDefault();
 
         setSaving(true);
@@ -174,7 +177,7 @@ async function handleSaveProfile(event) {
                 credentials: "include",
                 body: JSON.stringify(profileData)
             });
-            const data = await readResponse(response, t);
+            const data = await readResponse(response);
             const profile = data.profile;
             if (!profile) {
                 throw new Error("O servidor não retornou o perfil atualizado.");
@@ -214,8 +217,8 @@ async function handleSaveProfile(event) {
             setFeedback({ type: "error", message: t("profile.passwordsMustMatch", "A nova senha e a confirmação devem ser iguais.") });
             return;
         }
-        let caracteres = newPassword.split()
-        if (!caracteres.includes(/[\D]/) || !caracteres.includes(/[a-z]/) || !caracteres.includes(/[A-Z]/) || !caracteres.includes(/[0-9]/) || !(caracteres.length >= 8)) {
+        const senhaRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$/
+        if (!senhaRegex.test(newPassword)) {
             setFeedback({ type: "error", message: t("profile.passwordRules", "A senha deve conter:\n-> 8 caracteres totais\n-> letras maiúsculas e minúsculas\n-> números\n-> caracteres especiais") });
             return;
         }
@@ -235,7 +238,7 @@ async function handleSaveProfile(event) {
                 credentials: "include",
                 body: JSON.stringify({ currentPassword, newPassword }),
             });
-            const data = await readResponse(response, t);
+            const data = await readResponse(response);
             setCurrentPassword("");
             setNewPassword("");
             setConfirmPassword("");
@@ -265,7 +268,7 @@ async function handleSaveProfile(event) {
                 credentials: "include",
                 body: JSON.stringify({ currentPassword: deletePassword }),
             });
-            await readResponse(response, t);
+            await readResponse(response);
             localStorage.removeItem("user");
             window.dispatchEvent(new Event("auth-change"));
             navigate("/login");
