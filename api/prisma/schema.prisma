@@ -56,8 +56,8 @@ model post {
   liked           liked[]
   user            user         @relation(fields: [autorId], references: [id], map: "Post_autorId_fkey")
   tagged          tagged[]
-  festivalPost    festivalPost[]
-  festivalPostRequest festivalPostRequest[]
+  festivalpost    festivalpost[]
+  festivalpostrequest festivalpostrequest[]
 
   @@index([autorId], map: "Post_autorId_fkey")
 }
@@ -107,15 +107,17 @@ model user {
   tipo                               user_tipo       @default(USER)
   createdAt                          DateTime        @default(now())
   updatedAt                          DateTime        @updatedAt
-  passwordReset                      passwordReset[]
+  passwordreset                      passwordreset[]
   comentario                         comentario[]
   denuncias                          denuncia[]
   favorited                          favorited[]
   followed_followed_perfilIdTouser   followed[]      @relation("followed_perfilIdTouser")
   followed_followed_seguidorIdTouser followed[]      @relation("followed_seguidorIdTouser")
   liked                              liked[]
-  passwordreset                      passwordreset[]
   post                               post[]
+  banimento                          banimento?
+  festivalpostrequest                festivalpostrequest[]
+  twoFactorSession                   twoFactorSession[]
 }
 
 model festival {
@@ -175,7 +177,7 @@ model festivalpostrequest {
   postSlug      String
   festivalId    String
   solicitanteId String
-  status        festivalpostrequest_status @default(PENDENTE)
+  status        festivalRequestStatus @default(PENDENTE)
   motivo        String?
   criadoEm      DateTime                   @default(now())
   atualizadoEm  DateTime
@@ -214,6 +216,19 @@ model revokedtoken {
   @@index([jti], map: "RevokedToken_jti_idx")
 }
 
+model twoFactorSession {
+  id        String   @id @default(uuid())
+  userId    String
+  codeHash  String
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      user     @relation(fields: [userId], references: [id], onDelete: Cascade, map: "TwoFactorSession_userId_fkey")
+
+  @@index([expiresAt], map: "TwoFactorSession_expiresAt_idx")
+  @@index([userId], map: "TwoFactorSession_userId_idx")
+}
+
 enum user_tipo {
   USER
   MODERATOR
@@ -225,78 +240,8 @@ enum denuncia_status {
   RESOLVIDO
 }
 
-model festival {
-  id        String   @id @default(uuid())
-  nome      String
-  descricao String?  @db.Text
-  dataInicio DateTime
-  dataFim   DateTime?     // opcional: festival permanente quando nulo
-  local     String?
-  imagem    String?
-  criadoEm  DateTime @default(now())
-  atualizadoEm DateTime @updatedAt
-  posts     festivalPost[]
-  solicitacoes festivalPostRequest[]
-}
-
-model festivalPost {
-  id        String @id @default(uuid())
-  festivalId String
-  postSlug  String
-  festival  festival @relation(fields: [festivalId], references: [id], map: "FestivalPost_festivalId_fkey")
-  post      post     @relation(fields: [postSlug], references: [slug], map: "FestivalPost_postSlug_fkey")
-
-  @@unique([festivalId, postSlug], map: "FestivalPost_festivalId_postSlug_key")
-  @@index([festivalId], map: "FestivalPost_festivalId_fkey")
-  @@index([postSlug], map: "FestivalPost_postSlug_fkey")
-}
-
 enum festivalRequestStatus {
   PENDENTE
   ACEITO
   REJEITADO
-}
-
-model festivalPostRequest {
-  id        String              @id @default(uuid())
-  postSlug  String
-  festivalId String
-  solicitanteId String
-  status    festivalRequestStatus @default(PENDENTE)
-  motivo    String?
-  criadoEm  DateTime @default(now())
-  atualizadoEm DateTime @updatedAt
-  festival  festival @relation(fields: [festivalId], references: [id], map: "FestivalPostRequest_festivalId_fkey")
-  post      post     @relation(fields: [postSlug], references: [slug], map: "FestivalPostRequest_postSlug_fkey")
-  solicitante user   @relation(fields: [solicitanteId], references: [id], map: "FestivalPostRequest_solicitanteId_fkey")
-
-  @@unique([postSlug, festivalId], map: "FestivalPostRequest_postSlug_festivalId_key")
-  @@index([festivalId], map: "FestivalPostRequest_festivalId_fkey")
-  @@index([postSlug], map: "FestivalPostRequest_postSlug_fkey")
-  @@index([solicitanteId], map: "FestivalPostRequest_solicitanteId_fkey")
-  @@index([status], map: "FestivalPostRequest_status_idx")
-}
-
-model denuncia {
-  id             String   @id @default(uuid())
-  tipo           String
-  alvoId         String
-  motivo         String
-  descricao      String?  @db.Text
-  status         denuncia_status @default(PENDENTE)
-  criadoEm       DateTime @default(now())
-  usuarioDenunciouId String
-  usuarioDenunciou user @relation(fields: [usuarioDenunciouId], references: [id])
-}
-
-model banimento {
-  id        String   @id @default(uuid())
-  usuarioId String   @unique
-  motivo    String
-  dataInicio DateTime @default(now())
-  dataFim   DateTime?
-  ativo     Boolean  @default(true)
-  criadoEm  DateTime @default(now())
-  atualizadoEm DateTime @updatedAt
-  usuario   user     @relation(fields: [usuarioId], references: [id])
 }
