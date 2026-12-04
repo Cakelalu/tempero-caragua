@@ -71,8 +71,8 @@ export default function Header() {
                 <NavLink to="/festivais" className={navLinkClass}>
                     {t("header.festivals", "Festivais")}
                 </NavLink>
-                <NavLink to="/posts" className={navLinkClass}>
-                    {t("header.posts", "Postagens")}
+                <NavLink to="/explorar" className={navLinkClass}>
+                    {t("header.explore", "Explorar")}
                 </NavLink>
                 <NavLink to="/favoritos" className={navLinkClass}>
                     {t("header.favorites", "Favoritos")}

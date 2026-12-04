@@ -9,7 +9,6 @@ import Contact from "./pages/Contact"
 import CreatePost from './pages/CreatePost'
 import SobreNos from './pages/SobreNos'
 import EditProfile from './pages/EditProfile'
-import Especiais from './pages/Especiais'
 import Favorites from './pages/Favorites'
 import Festivals from './pages/Festivals'
 import Festival from './pages/Festival'
@@ -17,7 +16,7 @@ import Home from "./pages/Home"
 import Login from "./pages/Login"
 import NotFound from "./pages/NotFound"
 import Post from './pages/Post'
-import Posts from './pages/Posts'
+import Explorar from './pages/Explorar'
 import Register from "./pages/Register"
 import Profile from './pages/Profile'
 import Moderator from './pages/Moderator'
@@ -140,9 +139,8 @@ createRoot(document.getElementById('root')).render(
                 <Route path="/favoritos" element={<Favorites />} />
                 <Route path="/festivais" element={<Festivals />} />
                 <Route path="/festival/:slug" element={<Festival />} />
-                <Route path="/posts" element={<Posts />} />
+                <Route path="/explorar" element={<Explorar />} />
                 <Route path="/posts/:id" element={<Post />} />
-                <Route path="/especiais-de-caragua" element={<Especiais />} />
                 <Route path="/moderador" element={<Moderator />} />
               </Route>
 
