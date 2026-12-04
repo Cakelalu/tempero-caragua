@@ -55,14 +55,6 @@ export default function PostActions({
     const lastFavoriteClickRef = useRef(0);
     const menuRef = useRef(null);
 
-    // Sincroniza estados locais com os props quando o pai atualiza (após resposta do servidor)
-    useEffect(() => {
-        setLocalIsLiked(isLiked);
-        setLocalIsFavorited(isFavorited);
-        setLocalLikesCount(likesCount);
-        setLocalFavoritesCount(favoritesCount);
-    }, [isLiked, isFavorited, likesCount, favoritesCount]);
-
     const API_BASE_URL = (import.meta.env.VITE_PUBLIC_API_URL || "http://localhost:4500").replace(/\/$/, "");
 
     const toggleMenu = () => setMenuOpen((prev) => !prev);
@@ -200,7 +192,7 @@ export default function PostActions({
             // Sincroniza com a verdade do servidor
             setLocalIsFavorited(result.favorited ?? optimisticFavorited);
             setLocalFavoritesCount(result.favoritesCount ?? optimisticCount);
-            onFavoriteToggle?.(result.favorited ?? optimisticFavorited);
+            onFavoriteToggle?.(result.favorited ?? optimisticFavorited, result.favoritesCount ?? optimisticCount);
         } catch (error) {
             // Reverte o estado otimístico em caso de falha
             setLocalIsFavorited(prevFavorited);

@@ -55,6 +55,7 @@ export default function Post() {
         setPost(postData);
         setLikesCount(postData._count?.liked || 0);
         setCommentsCount(postData._count?.comentario || 0);
+        setFavoritesCount(postData._count?.favorited || 0);
         // Sincroniza estados de like/favorite com a verdade do servidor
         if (postData.userLiked !== undefined) {
           setIsLiked(postData.userLiked);
@@ -194,9 +195,9 @@ export default function Post() {
               setIsLiked(liked);
               setLikesCount(count);
             }}
-            onFavoriteToggle={(favorited) => {
+            onFavoriteToggle={(favorited, count) => {
               setIsFavorited(favorited);
-              setFavoritesCount((prev) => (favorited ? prev + 1 : Math.max(0, prev - 1)));
+              setFavoritesCount(count ?? (favorited ? favoritesCount + 1 : Math.max(0, favoritesCount - 1)));
             }}
             onCommentsToggle={() => setCommentsOpen(true)}
           />

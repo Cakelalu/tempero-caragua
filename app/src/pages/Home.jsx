@@ -60,7 +60,7 @@ export default function Home() {
       <div className="bg-gray-50 min-h-0 dark:bg-[var(--color-pallete-surface-dark)]">
         <div className="w-full">
           <img
-            src="/loginImg.webp"
+            src="/banner-camarao.webp"
             alt="Banner Tempero Caraguá"
             className="w-full h-64 md:h-80 object-cover"
           />
