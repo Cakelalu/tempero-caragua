@@ -94,7 +94,13 @@ export default function Login() {
                 }),
             });
 
-            const dados = await resposta.json();
+            let dados;
+            try {
+                dados = await resposta.json();
+            } catch {
+                throw new Error(t("login.googleError", "Não foi possível entrar com o Google."));
+            }
+
             if (!resposta.ok) {
                 throw new Error(
                     dados.error ||

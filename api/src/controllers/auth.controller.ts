@@ -99,7 +99,8 @@ export const signIn: RequestHandler = async (req, res) => {
 }
 
 export const googleSignIn: RequestHandler = async (req, res) => {
-    const schema = z.object({
+    try {
+        const schema = z.object({
         credential: z.string().min(1)
     })
     const data = schema.safeParse(req.body)
@@ -201,6 +202,10 @@ export const googleSignIn: RequestHandler = async (req, res) => {
             tipo: user.tipo
         }
     })
+    } catch (error) {
+        console.error('[Google SignIn] Erro não tratado:', error)
+        return res.status(500).json({ error: 'Erro interno no login com Google' })
+    }
 }
 
 export const signUp: RequestHandler = async (req, res) => {

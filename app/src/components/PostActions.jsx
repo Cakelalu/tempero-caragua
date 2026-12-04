@@ -212,6 +212,7 @@ export default function PostActions({
     };
 
     return (
+        <>
         <div
             className={`flex items-center gap-4 ${className}`}
         >
@@ -343,5 +344,6 @@ export default function PostActions({
           alvoId={postSlug}
           tipo="post"
         />
+        </>
     );
 }
