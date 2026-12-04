@@ -70,7 +70,7 @@ export default function Menu({ user }: MenuProps) {
             </button>
 
             {isOpen && (
-                <div className="absolute right-0 top-full z-50 mt-2 w-56 rounded-2xl bg-white dark:bg-[var(--color-pallete-card-dark)] shadow-2xl border border-gray-100 dark:border-[var(--color-pallete-gray-dark)] overflow-hidden">
+                <div className="absolute left-1/2 top-full z-50 mt-2 -translate-x-1/2 w-56 rounded-2xl bg-white dark:bg-[var(--color-pallete-card-dark)] shadow-2xl border border-gray-100 dark:border-[var(--color-pallete-gray-dark)] overflow-hidden">
                     
                     {/* Cabeçalho com dados do usuário */}
                     <div className="p-4 bg-pallete-green/50 dark:bg-[var(--color-pallete-green-dark)]/30 border-b border-gray-100 dark:border-[var(--color-pallete-gray-dark)]">
