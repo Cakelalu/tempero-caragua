@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
 interface DenunciasModalProps {
@@ -20,54 +20,90 @@ export default function DenunciasModal({
   onSuccess,
 }: DenunciasModalProps) {
   const { t } = useTranslation();
-  const [denuncias, setDenuncias] = useState([]);
+  const [denuncias, setDenuncias] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [toast, setToast] = useState<Toast | null>(null);
-  const isMountedRef = useRef(false);
 
   const showToast = (message: string, type: ToastType) => {
     setToast({ message, type });
     setTimeout(() => setToast(null), 5000);
   };
 
+  // Limpa estado quando fecha o modal
   useEffect(() => {
-    isMountedRef.current = isOpen;
-
     if (!isOpen) {
       setToast(null);
       setError("");
       setLoading(false);
       setDenuncias([]);
-      return;
     }
+  }, [isOpen]);
 
-    // Carrega denúncias quando o modal abre
+  // Carrega denúncias quando o modal abre
+  useEffect(() => {
+    if (!isOpen) return;
+
+    let cancelled = false;
+
     setLoading(true);
     setError("");
+
     const API_URL = (import.meta.env.VITE_PUBLIC_API_URL || "http://localhost:4500").replace(/\/$/, "");
+
     fetch(`${API_URL}/moderador/denuncias`, {
       method: "GET",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
     })
       .then(async (res) => {
-        if (!res.ok) throw new Error(t("moderator.erroDenuncias", "Erro ao carregar denúncias."));
+        if (!res.ok) {
+          if (res.status === 403) {
+            throw new Error("Acesso negado. Você precisa ser moderador para ver denúncias.");
+          }
+          throw new Error(t("moderator.erroDenuncias", "Erro ao carregar denúncias."));
+        }
         return res.json();
       })
       .then((data) => {
-        if (isMountedRef.current) {
+        if (!cancelled) {
           setDenuncias(data.data || data || []);
           setLoading(false);
         }
       })
       .catch((err) => {
-        if (isMountedRef.current) {
+        if (!cancelled) {
           setError(err instanceof Error ? err.message : t("moderator.erroDenuncias", "Erro ao carregar denúncias."));
           setLoading(false);
         }
       });
+
+    return () => {
+      cancelled = true;
+    };
   }, [isOpen, t]);
+
+  const carregarDenuncias = async () => {
+    setLoading(true);
+    setError("");
+
+    const API_URL = (import.meta.env.VITE_PUBLIC_API_URL || "http://localhost:4500").replace(/\/$/, "");
+
+    try {
+      const res = await fetch(`${API_URL}/moderador/denuncias`, {
+        method: "GET",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error(t("moderator.erroDenuncias", "Erro ao carregar denúncias."));
+      const data = await res.json();
+      setDenuncias(data.data || data || []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("moderator.erroDenuncias", "Erro ao carregar denúncias."));
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const resolverDenuncia = async (id: string, status: string) => {
     try {
@@ -87,32 +123,7 @@ export default function DenunciasModal({
       }
 
       onSuccess();
-
-      // Recarrega a lista
-      setLoading(true);
-      setError("");
-      const apiUrl = (import.meta.env.VITE_PUBLIC_API_URL || "http://localhost:4500").replace(/\/$/, "");
-      fetch(`${apiUrl}/moderador/denuncias`, {
-        method: "GET",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-      })
-        .then(async (r) => {
-          if (!r.ok) throw new Error(t("moderator.erroDenuncias", "Erro ao carregar denúncias."));
-          return r.json();
-        })
-        .then((d) => {
-          if (isMountedRef.current) {
-            setDenuncias(d.data || d || []);
-            setLoading(false);
-          }
-        })
-        .catch((e) => {
-          if (isMountedRef.current) {
-            setError(e instanceof Error ? e.message : t("moderator.erroDenuncias", "Erro ao carregar denúncias."));
-            setLoading(false);
-          }
-        });
+      await carregarDenuncias();
     } catch (err) {
       showToast(
         err instanceof Error ? err.message : t("moderator.erroResolverDenuncia", "Erro ao resolver denúncia."),
@@ -151,21 +162,11 @@ export default function DenunciasModal({
               >
                 {toast.type === "success" ? (
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M5 13l4 4L19 7"
-                    />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                   </svg>
                 ) : (
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M6 18L18 6M6 6l12 12"
-                    />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                   </svg>
                 )}
                 <span>{toast.message}</span>
@@ -188,7 +189,7 @@ export default function DenunciasModal({
                   {t("moderator.semDenuncias", "Nenhuma denúncia registrada.")}
                 </div>
               ) : (
-                denuncias.map((denuncia: any) => (
+                denuncias.map((denuncia) => (
                   <div
                     key={denuncia.id}
                     className="border border-gray-200 dark:border-[var(--color-pallete-gray-dark)] rounded-xl p-4 bg-white dark:bg-[var(--color-pallete-surface-dark)]"
@@ -216,7 +217,10 @@ export default function DenunciasModal({
                     </div>
                     <div className="flex justify-between items-center pt-2 border-t border-gray-100 dark:border-[var(--color-pallete-gray-dark)]">
                       <div className="text-xs text-secondary dark:text-[var(--color-text-muted-dark)]">
-                        {t("moderator.denunciadoPor", "Denunciado por")}: {denuncia.usuarioDenunciou?.nomeUsuario || denuncia.usuarioDenunciou?.nome || t("common.unknownAuthor", "Usuário")}
+                        {t("moderator.denunciadoPor", "Denunciado por")}:{" "}
+                        {denuncia.usuarioDenunciou?.nomeUsuario ||
+                          denuncia.usuarioDenunciou?.nome ||
+                          t("common.unknownAuthor", "Usuário")}
                       </div>
                       <div className="flex gap-2">
                         <button
