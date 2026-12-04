@@ -56,8 +56,8 @@ model post {
   liked           liked[]
   user            user         @relation(fields: [autorId], references: [id], map: "Post_autorId_fkey")
   tagged          tagged[]
-  festivalpost    festivalpost[]
-  festivalpostrequest festivalpostrequest[]
+  festivalPost        festivalPost[]
+  festivalPostRequest festivalPostRequest[]
 
   @@index([autorId], map: "Post_autorId_fkey")
 }
