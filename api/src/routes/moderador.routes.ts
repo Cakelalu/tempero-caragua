@@ -40,3 +40,8 @@ moderadorRoutes.post('/denuncias/:id/resolver', auth, moderadorOnly, moderadorCo
 moderadorRoutes.get('/festival-requests', auth, moderadorOnly, moderadorController.getFestivalRequests)
 moderadorRoutes.post('/festival-requests/:id/aprovar', auth, moderadorOnly, moderadorController.aprovarFestivalRequest)
 moderadorRoutes.post('/festival-requests/:id/rejeitar', auth, moderadorOnly, moderadorController.rejeitarFestivalRequest)
+
+// Gerenciamento de moderadores pendentes (segunda etapa de validação)
+moderadorRoutes.get('/moderadores-pendentes', auth, moderadorOnly, moderadorController.getModeradoresPendentes)
+moderadorRoutes.post('/moderadores/:id/aprovar', auth, moderadorOnly, moderadorController.aprovarModerador)
+moderadorRoutes.post('/moderadores/:id/rejeitar', auth, moderadorOnly, moderadorController.rejeitarModerador)

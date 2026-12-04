@@ -416,6 +416,33 @@
     "rejeitar": "Rejeitar",
     "postPara": "Post para o festival",
     "solicitante": "Solicitante",
-    "semRequisicoes": "Nenhuma requisição pendente."
+    "semRequisicoes": "Nenhuma requisição pendente.",
+    "moderadoresPendentes": "Moderadores Pendentes",
+    "aprovarModerador": "Aprovar Moderador",
+    "rejeitarModerador": "Rejeitar Moderador",
+    "moderadorAprovado": "Moderador aprovado com sucesso.",
+    "moderadorRejeitado": "Moderador rejeitado e rebaixado para usuário comum.",
+    "semModeradoresPendentes": "Nenhum moderador pendente de aprovação.",
+    "contas": "Contas",
+    "banido": "BANIDO",
+    "ativo": "ATIVO",
+    "motivoBanimento": "Informe o motivo do banimento:",
+    "tempoBanimento": "Tempo de banimento (dias)",
+    "deixarVazio": "Deixe vazio para permanente",
+    "banir": "Banir",
+    "desbanir": "Desbanir",
+    "processando": "Processando...",
+    "cadastradoEm": "Cadastrado em",
+    "erroBanir": "Erro ao banir usuário.",
+    "erroDesbanir": "Não foi possível desfazer o banimento.",
+    "confirmDesbanir": "Tem certeza que deseja desfazer o banimento deste usuário?"
+  },
+  "verify": {
+    "sucesso": "E-mail verificado com sucesso!",
+    "erro": "Erro",
+    "tokenInvalido": "Token de verificação não fornecido.",
+    "erroDesconhecido": "Erro ao verificar e-mail.",
+    "erroConexao": "Não foi possível conectar ao servidor.",
+    "fazerLogin": "Fazer login"
   }
 }

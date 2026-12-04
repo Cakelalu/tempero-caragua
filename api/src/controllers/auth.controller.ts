@@ -24,6 +24,7 @@ export const signIn: RequestHandler = async (req, res) => {
     if (!user) {
         return res.status(400).json({ error: 'Email ou senha inválidos' })
     }
+
     const token = createToken(user)
 
     res.cookie('token', token, {
@@ -184,8 +185,9 @@ export const logout: RequestHandler = async (req, res) => {
         try {
             const decoded = verifyJWT(token) as any
             if (decoded?.jti) {
-                await prisma.revokedToken.create({
+                await prisma.revokedtoken.create({
                     data: {
+                        id: v4(),
                         jti: decoded.jti,
                         expiresAt: new Date(decoded.exp * 1000)
                     }
@@ -232,7 +234,7 @@ export const forgotPassword: RequestHandler = async (req, res) => {
     }
 
     // Invalida tokens anteriores não usados deste usuário
-    await prisma.passwordReset.updateMany({
+    await prisma.passwordreset.updateMany({
         where: { userId: user.id, used: false },
         data: { used: true },
     })
@@ -240,7 +242,7 @@ export const forgotPassword: RequestHandler = async (req, res) => {
     const token = v4()
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000) // 10 minutos
 
-    await prisma.passwordReset.create({
+    await prisma.passwordreset.create({
         data: {
             id: v4(),
             userId: user.id,
@@ -253,17 +255,24 @@ export const forgotPassword: RequestHandler = async (req, res) => {
     const frontendUrl = (process.env.FRONTEND_URL ?? 'http://localhost:5173').replace(/\/$/, '')
     const resetUrl = `${frontendUrl}/reset-password?token=${token}`
 
-    await sendPasswordResetEmail({
-        toEmail: user.email,
-        toName: user.nome,
-        resetUrl,
-        lang,
-    })
+    let emailEnviado = false
+    try {
+        await sendPasswordResetEmail({
+            toEmail: user.email,
+            toName: user.nome,
+            resetUrl,
+            lang,
+        })
+        emailEnviado = true
+    } catch (error: any) {
+        console.error('[ForgotPassword] Erro ao enviar e-mail de redefinição:', error.response?.body || error.message)
+    }
 
     res.status(200).json({
         message: lang === 'en'
             ? 'If this email is registered, you will receive reset instructions.'
             : 'Se este e-mail estiver cadastrado, você receberá instruções de redefinição.',
+        emailEnviado,
     })
 }
 
@@ -277,7 +286,7 @@ export const resetPassword: RequestHandler = async (req, res) => {
         return res.status(400).json({ error: data.error.flatten().fieldErrors })
     }
 
-    const reset = await prisma.passwordReset.findUnique({
+    const reset = await prisma.passwordreset.findUnique({
         where: { token: data.data.token },
         include: { user: true },
     })
@@ -299,7 +308,7 @@ export const resetPassword: RequestHandler = async (req, res) => {
             where: { id: reset.userId },
             data: { senha: hashedPassword },
         }),
-        prisma.passwordReset.delete({
+        prisma.passwordreset.delete({
             where: { id: reset.id },
         }),
     ])

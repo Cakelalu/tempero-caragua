@@ -4,7 +4,7 @@ generator client {
 
 datasource db {
   provider = "mysql"
-  url = env("DATABASE_URL")
+  url      = env("DATABASE_URL")
 }
 
 model favorited {
@@ -41,23 +41,23 @@ model liked {
 }
 
 model post {
-  id              String       @id
-  slug            String       @unique(map: "Post_slug_key")
-  titulo          String
-  conteudo        String       @db.Text
-  imagens         String?      @db.Text
-  legendas        String?      @db.Text
-  autorId         String
-  dataPostagem    DateTime     @default(now())
-  dataAtualizacao DateTime     @default(now())
-  dataDelecao     DateTime?
-  comentario      comentario[]
-  favorited       favorited[]
-  liked           liked[]
-  user            user         @relation(fields: [autorId], references: [id], map: "Post_autorId_fkey")
-  tagged          tagged[]
-  festivalPost    festivalPost[]
-  festivalPostRequest festivalPostRequest[]
+  id                  String                @id
+  slug                String                @unique(map: "Post_slug_key")
+  titulo              String
+  conteudo            String                @db.Text
+  imagens             String?               @db.Text
+  legendas            String?               @db.Text
+  autorId             String
+  dataPostagem        DateTime              @default(now())
+  dataAtualizacao     DateTime              @default(now())
+  dataDelecao         DateTime?
+  comentario          comentario[]
+  favorited           favorited[]
+  festivalpost        festivalpost[]
+  festivalpostrequest festivalpostrequest[]
+  liked               liked[]
+  user                user                  @relation(fields: [autorId], references: [id], map: "Post_autorId_fkey")
+  tagged              tagged[]
 
   @@index([autorId], map: "Post_autorId_fkey")
 }
@@ -94,54 +94,125 @@ model tagged {
 }
 
 model user {
-  id                                 String          @id @default(uuid())
-  nome                               String          @db.VarChar(300)
-  nomeUsuario                        String
+  id                                 String                @id @default(uuid())
+  nome                               String                @db.VarChar(300)
+  nomeUsuario                        String                @unique(map: "User_nomeUsuario_key")
   dataNascimento                     DateTime?
-  email                              String          @unique(map: "User_email_key")
+  email                              String                @unique(map: "User_email_key")
   numeroTel                          String?
-  imagemPerfil                       String?         @db.Text
+  imagemPerfil                       String?               @db.Text
   imagemBanner                       String?
-  biografia                          String?         @db.Text
+  biografia                          String?               @db.Text
   senha                              String
-  tipo                               user_tipo       @default(USER)
-  createdAt                          DateTime        @default(now())
-  updatedAt                          DateTime        @updatedAt
-  passwordReset                      passwordReset[]
-  comentario                         comentario[]
-  favorited                          favorited[]
-  followed_followed_perfilIdTouser   followed[]      @relation("followed_perfilIdTouser")
-  followed_followed_seguidorIdTouser followed[]      @relation("followed_seguidorIdTouser")
-  liked                              liked[]
-  post                               post[]
-  denuncias                          denuncia[]
+  tipo                               user_tipo             @default(USER)
+  createdAt                          DateTime              @default(now())
+  updatedAt                          DateTime              @updatedAt
   banimento                          banimento?
-  festivalPostRequest                festivalPostRequest[]
+  comentario                         comentario[]
+  denuncias                          denuncia[]
+  favorited                          favorited[]
+  festivalpostrequest                festivalpostrequest[]
+  followed_followed_perfilIdTouser   followed[]            @relation("followed_perfilIdTouser")
+  followed_followed_seguidorIdTouser followed[]            @relation("followed_seguidorIdTouser")
+  liked                              liked[]
+  passwordreset                      passwordreset[]
+  post                               post[]
 }
 
-model passwordReset {
-  id        String   @id @default(uuid())
+model festival {
+  id                  String                @id @default(uuid())
+  nome                String
+  descricao           String?               @db.Text
+  dataInicio          DateTime
+  dataFim             DateTime?
+  local               String?
+  imagem              String?
+  criadoEm            DateTime              @default(now())
+  atualizadoEm        DateTime              @updatedAt
+  festivalpost        festivalpost[]
+  festivalpostrequest festivalpostrequest[]
+}
+
+model denuncia {
+  id                 String          @id @default(uuid())
+  tipo               String
+  alvoId             String
+  motivo             String
+  descricao          String?         @db.Text
+  status             denuncia_status @default(PENDENTE)
+  criadoEm           DateTime        @default(now())
+  usuarioDenunciouId String
+  usuarioDenunciou   user            @relation(fields: [usuarioDenunciouId], references: [id])
+
+  @@index([usuarioDenunciouId], map: "denuncia_usuarioDenunciouId_fkey")
+}
+
+model banimento {
+  id           String    @id @default(uuid())
+  usuarioId    String    @unique
+  motivo       String
+  dataInicio   DateTime  @default(now())
+  dataFim      DateTime?
+  ativo        Boolean   @default(true)
+  criadoEm     DateTime  @default(now())
+  atualizadoEm DateTime  @updatedAt
+  usuario      user      @relation(fields: [usuarioId], references: [id])
+}
+
+model festivalpost {
+  id         String   @id
+  festivalId String
+  postSlug   String
+  festival   festival @relation(fields: [festivalId], references: [id], map: "FestivalPost_festivalId_fkey")
+  post       post     @relation(fields: [postSlug], references: [slug], map: "FestivalPost_postSlug_fkey")
+
+  @@unique([festivalId, postSlug], map: "FestivalPost_festivalId_postSlug_key")
+  @@index([festivalId], map: "FestivalPost_festivalId_fkey")
+  @@index([postSlug], map: "FestivalPost_postSlug_fkey")
+}
+
+model festivalpostrequest {
+  id            String                     @id
+  postSlug      String
+  festivalId    String
+  solicitanteId String
+  status        festivalpostrequest_status @default(PENDENTE)
+  motivo        String?
+  criadoEm      DateTime                   @default(now())
+  atualizadoEm  DateTime
+  festival      festival                   @relation(fields: [festivalId], references: [id], map: "FestivalPostRequest_festivalId_fkey")
+  post          post                       @relation(fields: [postSlug], references: [slug], map: "FestivalPostRequest_postSlug_fkey")
+  user          user                       @relation(fields: [solicitanteId], references: [id], map: "FestivalPostRequest_solicitanteId_fkey")
+
+  @@unique([postSlug, festivalId], map: "FestivalPostRequest_postSlug_festivalId_key")
+  @@index([festivalId], map: "FestivalPostRequest_festivalId_fkey")
+  @@index([postSlug], map: "FestivalPostRequest_postSlug_fkey")
+  @@index([solicitanteId], map: "FestivalPostRequest_solicitanteId_fkey")
+  @@index([status], map: "FestivalPostRequest_status_idx")
+}
+
+model passwordreset {
+  id        String   @id
   userId    String
-  token     String   @unique
+  token     String   @unique(map: "PasswordReset_token_key")
   expiresAt DateTime
   createdAt DateTime @default(now())
   used      Boolean  @default(false)
-  user      user     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      user     @relation(fields: [userId], references: [id], onDelete: Cascade, map: "PasswordReset_userId_fkey")
 
-  @@index([token])
-  @@index([userId])
-  @@index([expiresAt])
-  @@index([used])
-  @@map("PasswordReset")
+  @@index([expiresAt], map: "PasswordReset_expiresAt_idx")
+  @@index([token], map: "PasswordReset_token_idx")
+  @@index([used], map: "PasswordReset_used_idx")
+  @@index([userId], map: "PasswordReset_userId_idx")
 }
 
-model RevokedToken {
-  id        String   @id @default(uuid())
-  jti       String   @unique
+model revokedtoken {
+  id        String   @id
+  jti       String   @unique(map: "RevokedToken_jti_key")
   expiresAt DateTime
   createdAt DateTime @default(now())
 
-  @@index([jti])
+  @@index([jti], map: "RevokedToken_jti_idx")
 }
 
 enum user_tipo {
@@ -155,78 +226,8 @@ enum denuncia_status {
   RESOLVIDO
 }
 
-model festival {
-  id        String   @id @default(uuid())
-  nome      String
-  descricao String?  @db.Text
-  dataInicio DateTime
-  dataFim   DateTime?     // opcional: festival permanente quando nulo
-  local     String?
-  imagem    String?
-  criadoEm  DateTime @default(now())
-  atualizadoEm DateTime @updatedAt
-  posts     festivalPost[]
-  solicitacoes festivalPostRequest[]
-}
-
-model festivalPost {
-  id        String @id @default(uuid())
-  festivalId String
-  postSlug  String
-  festival  festival @relation(fields: [festivalId], references: [id], map: "FestivalPost_festivalId_fkey")
-  post      post     @relation(fields: [postSlug], references: [slug], map: "FestivalPost_postSlug_fkey")
-
-  @@unique([festivalId, postSlug], map: "FestivalPost_festivalId_postSlug_key")
-  @@index([festivalId], map: "FestivalPost_festivalId_fkey")
-  @@index([postSlug], map: "FestivalPost_postSlug_fkey")
-}
-
-enum festivalRequestStatus {
+enum festivalpostrequest_status {
   PENDENTE
   ACEITO
   REJEITADO
-}
-
-model festivalPostRequest {
-  id        String              @id @default(uuid())
-  postSlug  String
-  festivalId String
-  solicitanteId String
-  status    festivalRequestStatus @default(PENDENTE)
-  motivo    String?
-  criadoEm  DateTime @default(now())
-  atualizadoEm DateTime @updatedAt
-  festival  festival @relation(fields: [festivalId], references: [id], map: "FestivalPostRequest_festivalId_fkey")
-  post      post     @relation(fields: [postSlug], references: [slug], map: "FestivalPostRequest_postSlug_fkey")
-  solicitante user   @relation(fields: [solicitanteId], references: [id], map: "FestivalPostRequest_solicitanteId_fkey")
-
-  @@unique([postSlug, festivalId], map: "FestivalPostRequest_postSlug_festivalId_key")
-  @@index([festivalId], map: "FestivalPostRequest_festivalId_fkey")
-  @@index([postSlug], map: "FestivalPostRequest_postSlug_fkey")
-  @@index([solicitanteId], map: "FestivalPostRequest_solicitanteId_fkey")
-  @@index([status], map: "FestivalPostRequest_status_idx")
-}
-
-model denuncia {
-  id             String   @id @default(uuid())
-  tipo           String
-  alvoId         String
-  motivo         String
-  descricao      String?  @db.Text
-  status         denuncia_status @default(PENDENTE)
-  criadoEm       DateTime @default(now())
-  usuarioDenunciouId String
-  usuarioDenunciou user @relation(fields: [usuarioDenunciouId], references: [id])
-}
-
-model banimento {
-  id        String   @id @default(uuid())
-  usuarioId String   @unique
-  motivo    String
-  dataInicio DateTime @default(now())
-  dataFim   DateTime?
-  ativo     Boolean  @default(true)
-  criadoEm  DateTime @default(now())
-  atualizadoEm DateTime @updatedAt
-  usuario   user     @relation(fields: [usuarioId], references: [id])
 }
