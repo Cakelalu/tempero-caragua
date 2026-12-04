@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 interface DenunciasModalProps {
@@ -24,6 +24,7 @@ export default function DenunciasModal({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [toast, setToast] = useState<Toast | null>(null);
+  const isMountedRef = useRef(false);
 
   const showToast = (message: string, type: ToastType) => {
     setToast({ message, type });
@@ -31,43 +32,42 @@ export default function DenunciasModal({
   };
 
   useEffect(() => {
+    isMountedRef.current = isOpen;
+
     if (!isOpen) {
       setToast(null);
       setError("");
-    }
-  }, [isOpen]);
-
-  const carregarDenuncias = useCallback(async () => {
-    if (!isOpen) return;
-
-    setLoading(true);
-    setError("");
-
-    try {
-      const API_URL = (import.meta.env.VITE_PUBLIC_API_URL || "http://localhost:4500").replace(/\/$/, "");
-      const res = await fetch(`${API_URL}/moderador/denuncias`, {
-        method: "GET",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error(t("moderator.erroDenuncias", "Erro ao carregar denúncias."));
-      const data = await res.json();
-      setDenuncias(data.data || data || []);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t("moderator.erroDenuncias", "Erro ao carregar denúncias."));
-    } finally {
-      if (isOpen) setLoading(false);
-    }
-  }, [isOpen, t]);
-
-  useEffect(() => {
-    if (isOpen) {
-      carregarDenuncias();
-    } else {
       setLoading(false);
       setDenuncias([]);
+      return;
     }
-  }, [isOpen, carregarDenuncias]);
+
+    // Carrega denúncias quando o modal abre
+    setLoading(true);
+    setError("");
+    const API_URL = (import.meta.env.VITE_PUBLIC_API_URL || "http://localhost:4500").replace(/\/$/, "");
+    fetch(`${API_URL}/moderador/denuncias`, {
+      method: "GET",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(t("moderator.erroDenuncias", "Erro ao carregar denúncias."));
+        return res.json();
+      })
+      .then((data) => {
+        if (isMountedRef.current) {
+          setDenuncias(data.data || data || []);
+          setLoading(false);
+        }
+      })
+      .catch((err) => {
+        if (isMountedRef.current) {
+          setError(err instanceof Error ? err.message : t("moderator.erroDenuncias", "Erro ao carregar denúncias."));
+          setLoading(false);
+        }
+      });
+  }, [isOpen, t]);
 
   const resolverDenuncia = async (id: string, status: string) => {
     try {
@@ -87,7 +87,32 @@ export default function DenunciasModal({
       }
 
       onSuccess();
-      carregarDenuncias();
+
+      // Recarrega a lista
+      setLoading(true);
+      setError("");
+      const apiUrl = (import.meta.env.VITE_PUBLIC_API_URL || "http://localhost:4500").replace(/\/$/, "");
+      fetch(`${apiUrl}/moderador/denuncias`, {
+        method: "GET",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+      })
+        .then(async (r) => {
+          if (!r.ok) throw new Error(t("moderator.erroDenuncias", "Erro ao carregar denúncias."));
+          return r.json();
+        })
+        .then((d) => {
+          if (isMountedRef.current) {
+            setDenuncias(d.data || d || []);
+            setLoading(false);
+          }
+        })
+        .catch((e) => {
+          if (isMountedRef.current) {
+            setError(e instanceof Error ? e.message : t("moderator.erroDenuncias", "Erro ao carregar denúncias."));
+            setLoading(false);
+          }
+        });
     } catch (err) {
       showToast(
         err instanceof Error ? err.message : t("moderator.erroResolverDenuncia", "Erro ao resolver denúncia."),
