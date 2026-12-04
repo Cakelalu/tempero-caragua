@@ -1,6 +1,7 @@
 import { FiThumbsUp, FiStar, FiMessageCircle, FiMoreHorizontal, FiTrash2, FiFlag } from "react-icons/fi";
 import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import DenunciarPostModal from "../components/modals/DenunciarPostModal";
 
 /**
  * PostActions
@@ -42,6 +43,7 @@ export default function PostActions({
     const [deleting, setDeleting] = useState(false);
     const [isLiking, setIsLiking] = useState(false);
     const [isFavoriting, setIsFavoriting] = useState(false);
+    const [denunciarModalOpen, setDenunciarModalOpen] = useState(false);
     // Estados locais para optimistic update (inicializados com os props)
     const [localIsLiked, setLocalIsLiked] = useState(isLiked);
     const [localIsFavorited, setLocalIsFavorited] = useState(isFavorited);
@@ -315,9 +317,11 @@ export default function PostActions({
                         ) : (
                             <button
                                 type="button"
-                                onClick={closeMenu}
+                                onClick={() => {
+                                    closeMenu();
+                                    setDenunciarModalOpen(true);
+                                }}
                                 className="w-full text-left px-4 py-2 text-sm font-medium text-black hover:text-black hover:bg-gray-50 dark:text-white dark:hover:text-white dark:hover:bg-[var(--color-pallete-gray-dark)] transition-colors flex items-center gap-2"
-                                disabled
                             >
                                 <FiFlag size={16} className="text-black dark:text-white" />
                                 {t("post.denunciar", "Denunciar post")}
@@ -327,5 +331,17 @@ export default function PostActions({
                 )}
             </div>
         </div>
+
+        {/* Modal de denúncia */}
+        <DenunciarPostModal
+          isOpen={denunciarModalOpen}
+          onClose={() => setDenunciarModalOpen(false)}
+          onSuccess={() => {
+            setDenunciarModalOpen(false);
+            alert(t("moderator.denunciaEnviada", "Denúncia registrada com sucesso."));
+          }}
+          alvoId={postSlug}
+          tipo="post"
+        />
     );
 }

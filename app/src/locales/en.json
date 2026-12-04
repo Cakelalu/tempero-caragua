@@ -409,7 +409,20 @@
     "rejeitar": "Reject",
     "postPara": "Post for the festival",
     "solicitante": "Requester",
-    "semRequisicoes": "No pending requests."
+    "semRequisicoes": "No pending requests.",
+    "denunciarPost": "Report post",
+    "motivo": "Reason",
+    "descricao": "Additional description",
+    "selecioneMotivo": "Select a reason",
+    "conteudoInadequado": "Inappropriate content",
+    "spam": "Spam",
+    "assedio": "Harassment",
+    "informacaoFalsa": "False information",
+    "outro": "Other",
+    "descricaoPlaceholder": "Describe the problem in detail...",
+    "enviarDenuncia": "Submit report",
+    "erroDenunciar": "Error registering report.",
+    "denunciaEnviada": "Report registered successfully."
   },
   "googleLoginButton": {
     "continueWithGoogle": "Continue with Google"

@@ -26,6 +26,57 @@ export const signIn: RequestHandler = async (req, res) => {
     if (!user) {
         return res.status(400).json({ error: 'Email ou senha inválidos' })
     }
+
+    // 2FA obrigatório para moderadores e opcional para usuários com 2FA ativo
+    const requiresTwoFactor = user.tipo === 'MODERATOR' || user.twoFactorEnabled
+
+    if (requiresTwoFactor) {
+        // Invalidar sessões anteriores não usadas
+        await prisma.twoFactorSession.updateMany({
+            where: { userId: user.id, used: false },
+            data: { used: true },
+        })
+
+        // Gerar código e salvar hash
+        const code = Math.floor(Math.random() * 900000 + 100000).toString()
+        const codeHash = await bcrypt.hash(code, 10)
+        const expiresAt = new Date(Date.now() + TEMP_TOKEN_EXPIRY_MINUTES * 60 * 1000)
+
+        await prisma.twoFactorSession.create({
+            data: {
+                id: v4(),
+                userId: user.id,
+                codeHash,
+                expiresAt,
+                used: false,
+            },
+        })
+
+        // Emitir tempToken de 5 min
+        const tempToken = createJWT({
+            userId: user.id,
+            setupRequired: user.tipo === 'MODERATOR' && !user.twoFactorEnabled,
+        }, `${TEMP_TOKEN_EXPIRY_MINUTES}m`)
+
+        // Enviar código por email
+        const lang = (req.headers['accept-language'] as string)?.startsWith('en') ? 'en' : 'pt'
+        await sendTwoFactorCode({
+            toEmail: user.email,
+            toName: user.nome,
+            code,
+            lang,
+        })
+
+        return res.status(200).json({
+            message: 'Código de verificação enviado para seu e-mail',
+            twoFactorRequired: user.twoFactorEnabled,
+            twoFactorSetupRequired: user.tipo === 'MODERATOR' && !user.twoFactorEnabled,
+            tempToken,
+            email: user.email,
+            expiresInMinutes: TEMP_TOKEN_EXPIRY_MINUTES,
+        })
+    }
+
     const token = createToken(user)
 
     res.cookie('token', token, {

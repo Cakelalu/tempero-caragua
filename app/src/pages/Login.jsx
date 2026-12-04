@@ -103,6 +103,14 @@ export default function Login() {
                 );
             }
 
+            // Se o servidor exigir 2FA (moderador obrigatório ou usuário com 2FA ativo)
+            if (dados.twoFactorRequired || dados.twoFactorSetupRequired || dados.tempToken) {
+                sessionStorage.setItem("tempero_2fa_temp_token", dados.tempToken || "");
+                sessionStorage.setItem("tempero_2fa_email", dados.email || "");
+                navigate(`/verificar-2fa${dados.twoFactorSetupRequired ? "?setup=true" : ""}`);
+                return;
+            }
+
             localStorage.setItem("user", JSON.stringify(dados.user));
             window.dispatchEvent(new Event("auth-change"));
             navigate("/");

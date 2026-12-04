@@ -460,7 +460,20 @@
     "cadastradoEm": "Cadastrado em",
     "erroBanir": "Erro ao banir usuário.",
     "erroDesbanir": "Não foi possível desfazer o banimento.",
-    "confirmDesbanir": "Tem certeza que deseja desfazer o banimento deste usuário?"
+    "confirmDesbanir": "Tem certeza que deseja desfazer o banimento deste usuário?",
+    "denunciarPost": "Denunciar postagem",
+    "motivo": "Motivo",
+    "descricao": "Descrição adicional",
+    "selecioneMotivo": "Selecione um motivo",
+    "conteudoInadequado": "Conteúdo inadequado",
+    "spam": "Spam",
+    "assedio": "Assédio",
+    "informacaoFalsa": "Informação falsa",
+    "outro": "Outro",
+    "descricaoPlaceholder": "Descreva detalhadamente o problema...",
+    "enviarDenuncia": "Enviar denúncia",
+    "erroDenunciar": "Erro ao registrar denúncia.",
+    "denunciaEnviada": "Denúncia registrada com sucesso."
   },
   "verify": {
     "sucesso": "E-mail verificado com sucesso!",

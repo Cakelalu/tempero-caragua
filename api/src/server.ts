@@ -11,6 +11,7 @@ import { guestRoutes } from './routes/guest.routes'
 import { imageRoutes } from './routes/image.routes'
 import { moderadorRoutes } from './routes/moderador.routes'
 import { twoFactorRoutes } from './routes/twoFactor.routes'
+import { denunciaRoutes } from './routes/denuncia.routes'
 import { twoFactorRequired } from './middlewares/twoFactor-required'
 import { auth } from './middlewares/auth'
 import { prisma } from './libs/prisma'
@@ -51,6 +52,9 @@ server.use('/auth', authRoutes)
 
 // Rotas públicas de 2FA (enviar/verificar código com tempToken)
 server.use('/auth/two-factor', twoFactorRoutes)
+
+// Rotas de denúncias (qualquer usuário autenticado pode criar)
+server.use('/denuncias', denunciaRoutes)
 
 // Rotas autenticadas de 2FA (status/enable/disable)
 server.use('/user/two-factor', twoFactorRoutes)
