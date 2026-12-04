@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 
 const API_BASE_URL = (import.meta.env.VITE_PUBLIC_API_URL || "http://localhost:4500").replace(/\/$/, "");
 
-export default function Posts() {
+export default function Explorar() {
   const { t } = useTranslation();
 
   const SECTIONS = [
