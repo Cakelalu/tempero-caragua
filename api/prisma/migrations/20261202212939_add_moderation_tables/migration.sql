@@ -10,7 +10,7 @@ CREATE TABLE `festival` (
     `criadoEm` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `atualizadoEm` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`)
-);
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
 CREATE TABLE `denuncia` (
@@ -24,7 +24,7 @@ CREATE TABLE `denuncia` (
     `usuarioDenunciouId` VARCHAR(191) NOT NULL,
     PRIMARY KEY (`id`),
     FOREIGN KEY (`usuarioDenunciouId`) REFERENCES `user`(`id`) ON DELETE CASCADE ON UPDATE CASCADE
-);
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
 CREATE TABLE `banimento` (
@@ -39,4 +39,4 @@ CREATE TABLE `banimento` (
     PRIMARY KEY (`id`),
     UNIQUE (`usuarioId`),
     FOREIGN KEY (`usuarioId`) REFERENCES `user`(`id`) ON DELETE CASCADE ON UPDATE CASCADE
-);
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;

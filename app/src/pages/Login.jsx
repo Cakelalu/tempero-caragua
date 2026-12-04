@@ -38,6 +38,10 @@ export default function Login() {
             const dados = await resposta.json();
 
             if (!resposta.ok) {
+                // Erros específicos de validação (e-mail não verificado / moderador não aprovado)
+                if (resposta.status === 403) {
+                    throw new Error(dados.error || dados.message || 'Acesso negado');
+                }
                 throw new Error(
                     dados.message ||
                     dados.error ||
@@ -69,6 +73,7 @@ export default function Login() {
     };
 
     const KEY_GOOGLE = import.meta.env.VITE_PUBLIC_KEY_GOOGLE;
+    const googleConfigured = !!KEY_GOOGLE;
 
     const handleGoogleLogin = useCallback(async (credentialResponse) => {
         setGoogleLoading(true);
@@ -194,12 +199,12 @@ export default function Login() {
 
                 {/* Login com o google */}
                 <GoogleLoginButton
-                    clientId={KEY_GOOGLE}
+                    clientId={KEY_GOOGLE || ""}
                     onSuccess={handleGoogleLogin}
                     onError={() => {
                         alert(t("login.googleError", "Erro ao fazer login com o Google. Tente novamente."));
                     }}
-                    disabled={googleLoading}
+                    disabled={googleLoading || !googleConfigured}
                 />
 
                 {/* Cadastro */}

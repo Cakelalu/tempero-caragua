@@ -33,7 +33,7 @@ import i18n from './i18n';
 initThemeMode();
 
 // Componente que escuta expiração de token e redireciona para o login
-function AuthListener() {
+export function AuthListener() {
   const navigate = useNavigate();
 
   useEffect(() => {

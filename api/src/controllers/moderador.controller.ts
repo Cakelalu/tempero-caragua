@@ -55,7 +55,7 @@ export const getUsuariosMaisPostagens: RequestHandler = async (req, res) => {
 
         const resultado = usuarios.map((u) => ({
             id: u.id,
-            nome: u.nome,
+            nome: u.nomeUsuario,
             nomeUsuario: u.nomeUsuario,
             createdAt: u.createdAt,
             quantidadePosts: u._count.post,
@@ -79,6 +79,7 @@ export const getUltimosUsuarios: RequestHandler = async (req, res) => {
                 nome: true,
                 nomeUsuario: true,
                 email: true,
+                tipo: true,
                 createdAt: true,
                 updatedAt: true,
             },
@@ -109,8 +110,8 @@ export const getHistoricoBanimentos: RequestHandler = async (req, res) => {
         const resultado = banimentos.map((b) => ({
             id: b.id,
             usuarioId: b.usuarioId,
+            nome: b.usuario?.nomeUsuario,
             nomeUsuario: b.usuario?.nomeUsuario,
-            nome: b.usuario?.nome,
             banidoEm: b.dataInicio,
             expiresAt: b.dataFim,
             ativo: b.ativo,
@@ -130,17 +131,18 @@ export const desbanirUsuario: RequestHandler = async (req, res) => {
         const { id } = req.params
         const idStr = Array.isArray(id) ? id[0] : id
 
-        const banimento = await prisma.banimento.findUnique({
-            where: { id: idStr },
+        // Procura banimento ativo pelo usuário (não pelo ID do banimento)
+        const banimento = await prisma.banimento.findFirst({
+            where: { usuarioId: idStr, ativo: true },
             include: { usuario: true },
         })
 
         if (!banimento) {
-            return res.status(404).json({ error: 'Banimento não encontrado' })
+            return res.status(404).json({ error: 'Banimento não encontrado para este usuário' })
         }
 
         await prisma.banimento.delete({
-            where: { id: idStr },
+            where: { id: banimento.id },
         })
 
         return res.json({ message: 'Banimento removido com sucesso' })
@@ -480,5 +482,100 @@ export const rejeitarFestivalRequest: RequestHandler = async (req, res) => {
     } catch (error) {
         console.error('Erro ao rejeitar requisição de festival:', error)
         return res.status(500).json({ error: 'Erro ao rejeitar requisição de festival' })
+    }
+}
+
+// GET /moderador/moderadores-pendentes - lista moderadores não aprovados
+export const getModeradoresPendentes: RequestHandler = async (_req, res) => {
+    try {
+        const moderadores = await prisma.user.findMany({
+            where: {
+                tipo: 'MODERATOR',
+                aprovado: false,
+            },
+            select: {
+                id: true,
+                nome: true,
+                nomeUsuario: true,
+                email: true,
+                createdAt: true,
+                emailVerificado: true,
+            },
+            orderBy: { createdAt: 'asc' },
+        })
+
+        return res.json({ data: moderadores })
+    } catch (error) {
+        console.error('Erro ao buscar moderadores pendentes:', error)
+        return res.status(500).json({ error: 'Erro ao buscar moderadores pendentes' })
+    }
+}
+
+// POST /moderador/moderadores/:id/aprovar - aprova um moderador pendente
+export const aprovarModerador: RequestHandler = async (req, res) => {
+    try {
+        const { id } = req.params
+        const idStr = Array.isArray(id) ? id[0] : id
+
+        const usuario = await prisma.user.findUnique({
+            where: { id: idStr },
+        })
+
+        if (!usuario) {
+            return res.status(404).json({ error: 'Usuário não encontrado' })
+        }
+
+        if (usuario.tipo !== 'MODERATOR') {
+            return res.status(400).json({ error: 'Este usuário não é um moderador' })
+        }
+
+        if ((usuario as any).aprovado) {
+            return res.status(400).json({ error: 'Este moderador já está aprovado' })
+        }
+
+        await (prisma as any).user.update({
+            where: { id: idStr },
+            data: { aprovado: true },
+        })
+
+        return res.json({ message: 'Moderador aprovado com sucesso' })
+    } catch (error) {
+        console.error('Erro ao aprovar moderador:', error)
+        return res.status(500).json({ error: 'Erro ao aprovar moderador' })
+    }
+}
+
+// POST /moderador/moderadores/:id/rejeitar - rejeita um moderador pendente (volta para usuário comum)
+export const rejeitarModerador: RequestHandler = async (req, res) => {
+    try {
+        const { id } = req.params
+        const idStr = Array.isArray(id) ? id[0] : id
+
+        const usuario = await prisma.user.findUnique({
+            where: { id: idStr },
+        })
+
+        if (!usuario) {
+            return res.status(404).json({ error: 'Usuário não encontrado' })
+        }
+
+        if (usuario.tipo !== 'MODERATOR') {
+            return res.status(400).json({ error: 'Este usuário não é um moderador' })
+        }
+
+        if ((usuario as any).aprovado) {
+            return res.status(400).json({ error: 'Este moderador já está aprovado' })
+        }
+
+        // Volta para usuário comum
+        await (prisma as any).user.update({
+            where: { id: idStr },
+            data: { tipo: 'USER', aprovado: true },
+        })
+
+        return res.json({ message: 'Moderador rejeitado. Usuário rebaixado para comum.' })
+    } catch (error) {
+        console.error('Erro ao rejeitar moderador:', error)
+        return res.status(500).json({ error: 'Erro ao rejeitar moderador' })
     }
 }

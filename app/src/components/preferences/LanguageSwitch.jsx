@@ -66,8 +66,9 @@ export default function LanguageSwitch() {
       <span
         className={`
           absolute
-          ${isEnglish ? "right-0.5" : "left-0.5"}
+          left-0.5
           top-0.5
+          ${isEnglish ? "translate-x-6" : "translate-x-0"}
           h-5 w-5
           rounded-full
           bg-[#eeece0]

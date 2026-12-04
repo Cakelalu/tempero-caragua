@@ -18,6 +18,7 @@ export default function ThemeSwitch() {
                 bg-[#77775f]
                 transition-colors
                 focus:outline-none
+                dark:bg-[var(--color-pallete-gray-dark)]
             "
         >
             {/* Sol */}
