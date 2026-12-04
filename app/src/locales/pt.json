@@ -408,6 +408,7 @@
     "erroCarregarPosts": "Não foi possível carregar as postagens.",
     "erroAdicionarPosts": "Erro ao adicionar posts ao festival.",
     "erroCarregarDenuncias": "Não foi possível carregar denúncias.",
+    "erroDenuncias": "Erro ao carregar denúncias.",
     "erroResolverDenuncia": "Não foi possível resolver a denúncia.",
     "denunciaResolvida": "Denúncia resolvida com sucesso.",
     "denunciaRevisada": "Denúncia marcada como revisada.",

@@ -99,7 +99,25 @@ export default function Moderator() {
       const reqsData = await reqsRes.json();
       setRequisicoesFestival(reqsData.data || reqsData || []);
     } catch (err) {
-      setError(err.message || t("moderator.erroGeral", "Erro ao carregar relatórios."));
+      const mensagem = err.message || t("moderator.erroGeral", "Erro ao carregar relatórios.");
+
+      // Se for erro de autenticação (401), redireciona para login
+      if (err.message?.includes('401') || err.message?.includes('Token não enviado') || err.message?.includes('Token inválido') || err.message?.includes('Token revogado') || err.message?.includes('Falha na autenticação') || err.message?.includes('Usuário não autenticado')) {
+        localStorage.removeItem("user");
+        sessionStorage.removeItem("tempero_2fa_temp_token");
+        sessionStorage.removeItem("tempero_2fa_email");
+        window.dispatchEvent(new Event("auth-change"));
+        window.location.href = "/login";
+        return;
+      }
+
+      // Se for erro 403 (moderador sem 2FA configurado), redireciona para setup
+      if (err.message?.includes('403') || err.message?.includes('TWO_FACTOR_SETUP_REQUIRED') || err.message?.includes('Configuração de autenticação de dois fatores é obrigatória')) {
+        window.location.href = "/verificar-2fa?setup=true";
+        return;
+      }
+
+      setError(mensagem);
     } finally {
       setLoading(false);
     }
@@ -110,6 +128,18 @@ export default function Moderator() {
       await carregarRelatorios();
     }
     load();
+
+    // Escuta eventos de auth-change para recarregar quando houver login/logout
+    const handleAuthChange = () => {
+      const user = JSON.parse(localStorage.getItem("user") || "{}");
+      if (user.id) {
+        // Usuário fez login, recarrega a página
+        window.location.reload();
+      }
+    };
+
+    window.addEventListener("auth-change", handleAuthChange);
+    return () => window.removeEventListener("auth-change", handleAuthChange);
   }, [carregarRelatorios]);
 
   const formatarTempoRestante = (expiresAt) => {

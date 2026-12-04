@@ -376,6 +376,7 @@
     "erroCarregarPosts": "Could not load posts.",
     "erroAdicionarPosts": "Error adding posts to festival.",
     "erroCarregarDenuncias": "Could not load reports.",
+    "erroDenuncias": "Error loading reports.",
     "erroResolverDenuncia": "Could not resolve report.",
     "denunciaResolvida": "Report resolved successfully.",
     "denunciaRevisada": "Report marked as reviewed.",

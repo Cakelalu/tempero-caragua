@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 interface DenunciarPostModalProps {
@@ -7,13 +7,6 @@ interface DenunciarPostModalProps {
   onSuccess: () => void;
   alvoId: string;
   tipo: string;
-}
-
-type ToastType = "success" | "error";
-
-interface Toast {
-  message: string;
-  type: ToastType;
 }
 
 export default function DenunciarPostModal({
@@ -27,23 +20,12 @@ export default function DenunciarPostModal({
   const [motivo, setMotivo] = useState("");
   const [descricao, setDescricao] = useState("");
   const [loading, setLoading] = useState(false);
-  const [toast, setToast] = useState<Toast | null>(null);
-
-  const showToast = (message: string, type: ToastType) => {
-    setToast({ message, type });
-    setTimeout(() => setToast(null), 5000);
-  };
-
-  useEffect(() => {
-    if (!isOpen) {
-      setToast(null);
-    }
-  }, [isOpen]);
+  const [error, setError] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setToast(null);
+    setError("");
 
     try {
       const API_URL =
@@ -62,13 +44,11 @@ export default function DenunciarPostModal({
         );
       }
 
-      showToast(t("moderator.denunciaEnviada", "Denúncia registrada com sucesso."), "success");
       onSuccess();
-      setTimeout(() => onClose(), 1500);
+      onClose();
     } catch (err) {
-      showToast(
-        err instanceof Error ? err.message : t("moderator.erroDenunciar", "Erro ao registrar denúncia."),
-        "error"
+      setError(
+        err instanceof Error ? err.message : t("moderator.erroDenunciar", "Erro ao registrar denúncia.")
       );
     } finally {
       setLoading(false);
@@ -94,34 +74,9 @@ export default function DenunciarPostModal({
           </button>
         </div>
 
-        {toast && (
-          <div
-            className={`mb-4 p-3 rounded-lg text-sm flex items-center gap-2 ${
-              toast.type === "success"
-                ? "bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-400 border border-green-100 dark:border-green-900/20"
-                : "bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-400 border border-red-100 dark:border-red-900/20"
-            }`}
-          >
-            {toast.type === "success" ? (
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M5 13l4 4L19 7"
-                />
-              </svg>
-            ) : (
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              </svg>
-            )}
-            <span>{toast.message}</span>
+        {error && (
+          <div className="mb-4 p-3 rounded-lg bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-400 text-sm">
+            {error}
           </div>
         )}
 
