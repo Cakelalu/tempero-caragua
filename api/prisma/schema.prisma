@@ -127,8 +127,6 @@ model festival {
   id                  String                @id @default(uuid())
   nome                String
   descricao           String?               @db.Text
-  dataInicio          DateTime
-  dataFim             DateTime?
   local               String?
   imagem              String?
   criadoEm            DateTime              @default(now())

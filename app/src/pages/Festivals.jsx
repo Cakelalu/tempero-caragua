@@ -98,12 +98,7 @@ export default function Festivals() {
                       {t("cardPost.noImage", "Sem imagem")}
                     </div>
                   )}
-                  <div className="absolute top-2 left-2 bg-black/50 text-white text-xs px-2 py-1 rounded">
-                    {festival.dataFim ? t("festivals.ate", "Até") : t("festivals.permanente", "Permanente")}
-                  </div>
-                  <div className="absolute top-2 right-2 bg-black/50 text-white text-xs px-2 py-1 rounded">
-                    📅 {new Date(festival.dataInicio).toLocaleDateString("pt-BR")}
-                  </div>
+
                 </div>
                 <div className="p-4">
                   <h3 className="font-bold text-gray-900 dark:text-[var(--color-text-primary-dark)] line-clamp-2 mb-2 text-sm sm:text-base">

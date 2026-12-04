@@ -145,7 +145,6 @@ export default function Festival() {
   }
 
   const posts = festival.posts || [];
-  const ehPermanente = !festival.dataFim;
 
   return (
     <div className="min-h-screen bg-pallete-background dark:bg-[var(--color-pallete-surface-dark)] text-pallete-dark-green dark:text-[var(--color-text-primary-dark)]">
@@ -167,15 +166,6 @@ export default function Festival() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
               <div>
-                <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                  ehPermanente
-                    ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
-                    : "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
-                }`}
-                >
-                  {ehPermanente ? "🏷️ " : "📅 "}
-                  {ehPermanente ? t("festivals.permanente", "Permanente") : t("festivals.comDataFim", "Com data de fim")}
-                </span>
                 <h1 className="text-3xl sm:text-4xl font-bold text-white mt-2 sm:mt-0">
                   {festival.nome}
                 </h1>
@@ -191,10 +181,6 @@ export default function Festival() {
               {festival.descricao || t("festivals.semDescricao", "Sem descrição")}
             </p>
             <div className="mt-4 flex items-center gap-4 text-white/80 text-sm">
-              <span>📅 {t("festivals.inicio", "Início")}: {new Date(festival.dataInicio).toLocaleString("pt-BR")}</span>
-              {festival.dataFim && (
-                <span>📅 {t("festivals.fim", "Fim")}: {new Date(festival.dataFim).toLocaleString("pt-BR")}</span>
-              )}
               <span>📝 {t("festivals.postsCount", "Posts")}: {posts.length}</span>
             </div>
           </div>

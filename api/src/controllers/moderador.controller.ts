@@ -202,18 +202,16 @@ export const banirUsuario: RequestHandler = async (req: ExtendedRequest, res: Re
 // POST /moderador/festival
 export const adicionarFestival: RequestHandler = async (req, res) => {
     try {
-        const { nome, descricao, dataInicio, dataFim, local, imagem } = req.body
+        const { nome, descricao, local, imagem } = req.body
 
-        if (!nome || !dataInicio) {
-            return res.status(400).json({ error: 'Nome e data de início são obrigatórios' })
+        if (!nome) {
+            return res.status(400).json({ error: 'Nome é obrigatório' })
         }
 
         const festival = await prisma.festival.create({
             data: {
                 nome,
                 descricao,
-                dataInicio: new Date(dataInicio),
-                dataFim: dataFim ? new Date(dataFim) : null,
                 local,
                 imagem,
             },
@@ -301,8 +299,6 @@ export const getFestivais: RequestHandler = async (_req, res) => {
             id: f.id,
             nome: f.nome,
             descricao: f.descricao,
-            dataInicio: f.dataInicio,
-            dataFim: f.dataFim,
             local: f.local,
             imagem: f.imagem,
             criadoEm: f.criadoEm,

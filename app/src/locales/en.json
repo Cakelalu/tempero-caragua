@@ -360,8 +360,6 @@
     "nomeFestivalPlaceholder": "Ex.: Shrimp Festival",
     "descricaoFestival": "Description",
     "descricaoFestivalPlaceholder": "Tell us about this festival...",
-    "dataInicio": "Start Date",
-    "dataFim": "End Date",
     "localFestival": "Location (optional)",
     "localFestivalPlaceholder": "Ex.: Center Beach",
     "imagemFestival": "Image URL (optional)",

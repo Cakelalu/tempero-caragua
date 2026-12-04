@@ -16,9 +16,6 @@ export default function AdicionarFestivalModal({
   const { t } = useTranslation();
   const [nome, setNome] = useState("");
   const [descricao, setDescricao] = useState("");
-  const [dataInicio, setDataInicio] = useState("");
-  const [dataFim, setDataFim] = useState("");
-  const [permanente, setPermanente] = useState(false);
   const [local, setLocal] = useState("");
   const [imagem, setImagem] = useState("");
   const [loading, setLoading] = useState(false);
@@ -39,8 +36,6 @@ export default function AdicionarFestivalModal({
       const body: any = {
         nome,
         descricao,
-        dataInicio: dataInicio ? new Date(dataInicio).toISOString() : new Date().toISOString(),
-        dataFim: permanente ? null : (dataFim ? new Date(dataFim).toISOString() : null),
         local,
         imagem,
       };
@@ -121,49 +116,7 @@ export default function AdicionarFestivalModal({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-secondary dark:text-[var(--color-text-muted-dark)] mb-1">
-                {t("moderator.dataInicio", "Data de Início")}
-              </label>
-              <input
-                type="datetime-local"
-                value={dataInicio}
-                onChange={(e) => setDataInicio(e.target.value)}
-                required
-                className="w-full rounded-lg border border-gray-300 dark:border-[var(--color-pallete-gray-dark)] bg-white dark:bg-[var(--color-pallete-surface-dark)] px-3 py-2 text-secondary dark:text-[var(--color-text-primary-dark)] focus:ring-2 focus:ring-pallete-green focus:border-pallete-green outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-secondary dark:text-[var(--color-text-muted-dark)] mb-1">
-                {t("moderator.dataFim", "Data de Fim")}
-              </label>
-              <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={permanente}
-                  onChange={(e) => setPermanente(e.target.checked)}
-                  className="rounded text-pallete-green focus:ring-pallete-green"
-                />
-                <span className="text-sm text-secondary dark:text-[var(--color-text-muted-dark)]">
-                  {t("moderator.permanente", "Permanente")}
-                </span>
-              </div>
-              {permanente ? (
-                <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
-                  {t("moderator.permanenteDesc", "Sem data de fim — festival permanente")}
-                </p>
-              ) : (
-                <input
-                  type="datetime-local"
-                  value={dataFim}
-                  onChange={(e) => setDataFim(e.target.value)}
-                  disabled={permanente}
-                  className="w-full rounded-lg border border-gray-300 dark:border-[var(--color-pallete-gray-dark)] bg-white dark:bg-[var(--color-pallete-surface-dark)] px-3 py-2 text-secondary dark:text-[var(--color-text-primary-dark)] focus:ring-2 focus:ring-pallete-green focus:border-pallete-green outline-none"
-                />
-              )}
-            </div>
-          </div>
+
 
           <div>
             <label className="block text-sm font-medium text-secondary dark:text-[var(--color-text-muted-dark)] mb-1">
