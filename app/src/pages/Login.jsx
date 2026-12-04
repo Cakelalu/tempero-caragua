@@ -50,7 +50,8 @@ export default function Login() {
             }
 
             // Se o servidor exigir 2FA (moderador obrigatório ou usuário com 2FA ativo)
-            if (dados.twoFactorRequired || dados.twoFactorSetupRequired) {
+            // Também redireciona se houver tempToken (caso as flags estejam inconsistentes)
+            if (dados.twoFactorRequired || dados.twoFactorSetupRequired || dados.tempToken) {
                 sessionStorage.setItem("tempero_2fa_temp_token", dados.tempToken || "");
                 sessionStorage.setItem("tempero_2fa_email", email);
                 navigate(`/verificar-2fa${dados.twoFactorSetupRequired ? "?setup=true" : ""}`);

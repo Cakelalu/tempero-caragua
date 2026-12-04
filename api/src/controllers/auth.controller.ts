@@ -123,7 +123,7 @@ export const googleSignIn: RequestHandler = async (req, res) => {
 
         return res.status(200).json({
             message: 'Código de verificação enviado para seu e-mail',
-            twoFactorRequired: user.tipo === 'USER' && user.twoFactorEnabled,
+            twoFactorRequired: user.twoFactorEnabled,
             twoFactorSetupRequired: user.tipo === 'MODERATOR' && !user.twoFactorEnabled,
             tempToken,
             email: user.email,
