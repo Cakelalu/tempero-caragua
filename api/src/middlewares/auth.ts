@@ -18,7 +18,7 @@ export const auth: RequestHandler = async (req, res, next) => {
     }
 
     // Bloqueia tokens revogados (logout)
-    if (decoded.jti) {
+    if (decoded.jti && prisma.revokedToken) {
         const revoked = await prisma.revokedToken.findUnique({
             where: { jti: decoded.jti as string }
         })

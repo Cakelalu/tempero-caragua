@@ -163,7 +163,7 @@ export default function Posts() {
           <p className="text-center text-red-500 text-sm py-8">{errorMsg}</p>
         ) : isEmpty ? (
           <p className="text-center text-gray-500 dark:text-[var(--color-text-muted-dark)] text-sm py-12">
-            {t("posts.noPostsFound", "Nenhuma postagem encontrada.")}
+            {t("posts.noPosts", "Nenhuma postagem disponível.")}
           </p>
         ) : (
           <>
@@ -283,13 +283,13 @@ export default function Posts() {
         ) : searchQuery ? (
           <section key="search-results" className="mb-12">
             <h2 className="mb-6 text-center text-3xl font-bold tracking-tight">
-              {t("posts.resultsFor", "Resultados para \"{{query}}\"").replace("{{query}}", searchQuery)}
+              {t("posts.resultsFor", { query: searchQuery })}
             </h2>
             {searchPostsError ? (
               <p className="text-center text-red-500 text-sm py-8">{searchPostsError.message}</p>
             ) : searchPostsData?.items?.length === 0 ? (
               <p className="text-center text-gray-500 dark:text-[var(--color-text-muted-dark)] text-sm py-12">
-              {t("posts.noPostsFound", "Nenhuma postagem encontrada para \"{{query}}\".").replace("{{query}}", searchQuery)}
+              {t("posts.noPostsFound", { query: searchQuery })}
             </p>
             ) : (
               <>

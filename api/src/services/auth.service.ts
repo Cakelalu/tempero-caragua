@@ -15,11 +15,11 @@ export const verifyRequest = async (req: Request) => {
         if (token) {
             const payload = verifyJWT(token)
             if (payload) {
-                const user_id = (payload as TokenPayload).id
-                console.log('Token payload:', payload) // Log para depuração
-                console.log('User ID from token:', user_id) // Log para depuração
-                const user = await getUserById(Number(user_id))
-                if (user) return user
+                const user_id = (payload as TokenPayload)?.id || (payload as TokenPayload)?.userId
+                if (user_id) {
+                    const user = await getUserById(user_id as string)
+                    if (user) return user
+                }
             }
         }
     }

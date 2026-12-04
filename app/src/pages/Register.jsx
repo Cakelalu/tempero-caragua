@@ -12,19 +12,25 @@ export default function Register() {
     const [Senha, setSenha] = useState("")
     const [confirmarSenha, setConfirmarSenha] = useState("")
     const [emailError, setEmailError] = useState("")
+    const [toast, setToast] = useState(null) // { message: string, type: 'error' | 'success' }
     const navigate = useNavigate()
+
+    const showToast = (message, type = 'error') => {
+        setToast({ message, type })
+        setTimeout(() => setToast(null), 5000)
+    }
 
     const handleRegister = async (e) => {
         e.preventDefault()
 
         if (Senha !== confirmarSenha) {
-            console.log('As senhas devem ser iguais')
+            showToast(t("register.passwordsMustMatch", "A nova senha e a confirmação devem ser iguais."))
             return
         }
 
         const senhaRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$/
         if (!senhaRegex.test(Senha)) {
-            console.log('A senha deve seguir às regras estabelecidas')
+            showToast(t("register.passwordRules", "A senha deve conter: 8 ou mais caracteres, letra maiúscula, letra minúscula, número e caractere especial."))
             return
         }
 
@@ -65,6 +71,9 @@ export default function Register() {
             const mensagem = error.message || 'Erro ao criar usuário'
             if (mensagem.includes('Email já cadastrado') || mensagem.includes('email')) {
                 setEmailError(mensagem)
+                showToast(t("register.emailTaken", "Este e-mail já está cadastrado."))
+            } else {
+                showToast(mensagem)
             }
         }
     }
@@ -73,6 +82,25 @@ export default function Register() {
         
         <div className="w-screen min-h-screen bg-pallete-dark-green-2 flex flex-col items-center justify-center p-6 box-border m-0 dark:bg-[var(--color-pallete-dark-green-dark)]">
             <section className="flex w-full max-w-md gap-5 flex-col items-center justify-center">
+                {toast && (
+                    <div className={`w-full px-4 py-3 rounded-md text-sm flex items-center gap-3 ${
+                        toast.type === 'error'
+                            ? 'bg-red-500/90 text-white border border-red-400/50'
+                            : 'bg-green-500/90 text-white border border-green-400/50'
+                    }`} role="alert">
+                        <span className="w-5 h-5 flex-shrink-0">
+                            {toast.type === 'error' ? '⚠️' : '✅'}
+                        </span>
+                        <span>{toast.message}</span>
+                        <button
+                            onClick={() => setToast(null)}
+                            className="ml-auto text-white/80 hover:text-white"
+                            aria-label="Fechar notificação"
+                        >
+                            ✕
+                        </button>
+                    </div>
+                )}
                 <img src="/logo.webp" alt={t("common.logo", "Tempero Caraguá")} />
                 <h1 className='text-2xl text-white font-bold dark:text-[var(--color-text-primary-dark)]'>{t("register.title", "Crie sua conta!")}</h1>
 
