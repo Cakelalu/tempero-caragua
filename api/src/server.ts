@@ -18,6 +18,7 @@ import { prisma } from './libs/prisma'
 import { startPasswordResetCleanupJob } from './jobs/cleanup-password-reset'
 
 const server = express()
+server.set('trust proxy', true)
 const port = process.env.PORT || 4500
 
 server.use(cors({
