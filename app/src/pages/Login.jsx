@@ -14,6 +14,10 @@ export default function Login() {
     const handleLogin = async (e) => {
         e.preventDefault();
 
+        // Limpa resíduos de 2FA de sessões anteriores
+        sessionStorage.removeItem("tempero_2fa_temp_token");
+        sessionStorage.removeItem("tempero_2fa_email");
+
         const API_URL =
             import.meta.env.VITE_PUBLIC_API_URL ||
             "http://localhost:4500";
@@ -43,6 +47,14 @@ export default function Login() {
                     dados.error ||
                     t("login.invalidCredentials", "E-mail ou senha incorretos.")
                 );
+            }
+
+            // Se o servidor exigir 2FA (moderador obrigatório ou usuário com 2FA ativo)
+            if (dados.twoFactorRequired || dados.twoFactorSetupRequired) {
+                sessionStorage.setItem("tempero_2fa_temp_token", dados.tempToken || "");
+                sessionStorage.setItem("tempero_2fa_email", email);
+                navigate(`/verificar-2fa${dados.twoFactorSetupRequired ? "?setup=true" : ""}`);
+                return;
             }
 
             localStorage.setItem("user", JSON.stringify(dados.user));

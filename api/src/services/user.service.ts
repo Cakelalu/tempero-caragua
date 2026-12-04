@@ -63,6 +63,9 @@ export const getUserById = async (id: string) => {
             nome: true,
             email: true,
             tipo: true,
+            twoFactorEnabled: true,
+            twoFactorSetupRequired: true,
+            twoFactorVerifiedAt: true,
         }
     })
 }

@@ -4,12 +4,14 @@ import bcrypt from "bcryptjs"
 import { v4 } from "uuid"
 import { createUser, findUserByEmail, verifyUser } from "../services/user.service"
 import { createToken } from "../services/auth.service"
-import { verifyJWT } from "../libs/jwt"
-import { sendPasswordResetEmail } from "../libs/brevo"
+import { createJWT, verifyJWT } from "../libs/jwt"
+import { sendPasswordResetEmail, sendTwoFactorCode } from "../libs/brevo"
 import { ExtendedRequest } from "../types/extended-request"
 import { prisma } from "../libs/prisma"
 import { googleOAuthClient } from "../libs/googleClient"
 import { getCachedUserByEmail, invalidateUserCache } from "../libs/userCache"
+
+const TEMP_TOKEN_EXPIRY_MINUTES = 5
 
 export const signIn: RequestHandler = async (req, res) => {
     const schema = z.object({
@@ -24,7 +26,6 @@ export const signIn: RequestHandler = async (req, res) => {
     if (!user) {
         return res.status(400).json({ error: 'Email ou senha inválidos' })
     }
-
     const token = createToken(user)
 
     res.cookie('token', token, {
@@ -80,6 +81,56 @@ export const googleSignIn: RequestHandler = async (req, res) => {
         return res.status(403).json({ error: 'Este e-mail não possui cadastro. Crie uma conta antes de entrar com o Google.' })
     }
 
+    // Se é moderador (obrigatório) ou usuário com 2FA ativo (opcional)
+    const requiresTwoFactor = user.tipo === 'MODERATOR' || user.twoFactorEnabled
+
+    if (requiresTwoFactor) {
+        // Invalidar sessões anteriores não usadas
+        await prisma.twoFactorSession.updateMany({
+            where: { userId: user.id, used: false },
+            data: { used: true },
+        })
+
+        // Gerar código e salvar hash
+        const code = Math.floor(Math.random() * 900000 + 100000).toString()
+        const codeHash = await bcrypt.hash(code, 10)
+        const expiresAt = new Date(Date.now() + TEMP_TOKEN_EXPIRY_MINUTES * 60 * 1000)
+
+        await prisma.twoFactorSession.create({
+            data: {
+                id: v4(),
+                userId: user.id,
+                codeHash,
+                expiresAt,
+                used: false,
+            },
+        })
+
+        // Emitir tempToken de 5 min
+        const tempToken = createJWT({
+            userId: user.id,
+            setupRequired: user.tipo === 'MODERATOR' && !user.twoFactorEnabled,
+        }, `${TEMP_TOKEN_EXPIRY_MINUTES}m`)
+
+        // Enviar código por email
+        const lang = (req.headers['accept-language'] as string)?.startsWith('en') ? 'en' : 'pt'
+        await sendTwoFactorCode({
+            toEmail: user.email,
+            toName: user.nome,
+            code,
+            lang,
+        })
+
+        return res.status(200).json({
+            message: 'Código de verificação enviado para seu e-mail',
+            twoFactorRequired: user.tipo === 'USER' && user.twoFactorEnabled,
+            twoFactorSetupRequired: user.tipo === 'MODERATOR' && !user.twoFactorEnabled,
+            tempToken,
+            email: user.email,
+            expiresInMinutes: TEMP_TOKEN_EXPIRY_MINUTES,
+        })
+    }
+
     const token = createToken(user)
 
     res.cookie('token', token, {
@@ -119,6 +170,60 @@ export const signUp: RequestHandler = async (req, res) => {
 
     invalidateUserCache(data.data.email.toLowerCase())
 
+    // Moderador precisa configurar 2FA obrigatoriamente antes de acessar o sistema
+    if (newUser.tipo === 'MODERATOR') {
+        await prisma.user.update({
+            where: { id: newUser.id },
+            data: {
+                twoFactorSetupRequired: true,
+            },
+        })
+
+        // Gerar código de verificação para setup obrigatório
+        const code = Math.floor(Math.random() * 900000 + 100000).toString()
+        const codeHash = await bcrypt.hash(code, 10)
+        const expiresAt = new Date(Date.now() + TEMP_TOKEN_EXPIRY_MINUTES * 60 * 1000)
+
+        await prisma.twoFactorSession.create({
+            data: {
+                id: v4(),
+                userId: newUser.id,
+                codeHash,
+                expiresAt,
+                used: false,
+            },
+        })
+
+        // Emitir tempToken de 5 min
+        const tempToken = createJWT({
+            userId: newUser.id,
+            setupRequired: true,
+        }, `${TEMP_TOKEN_EXPIRY_MINUTES}m`)
+
+        // Enviar código por email
+        const lang = (req.headers['accept-language'] as string)?.startsWith('en') ? 'en' : 'pt'
+        await sendTwoFactorCode({
+            toEmail: newUser.email,
+            toName: newUser.nome,
+            code,
+            lang,
+        })
+
+        return res.status(201).json({
+            message: 'Conta criada. Configure a autenticação de dois fatores para continuar.',
+            twoFactorSetupRequired: true,
+            tempToken,
+            email: newUser.email,
+            user: {
+                id: newUser.id,
+                name: newUser.nome,
+                email: newUser.email,
+                tipo: newUser.tipo,
+            },
+        })
+    }
+
+    // Usuário comum: fluxo normal com JWT imediato
     const token = createToken(newUser)
 
     res.cookie('token', token, {
@@ -178,8 +283,8 @@ export const verifyToken: RequestHandler = (
 }
 
 export const logout: RequestHandler = async (req, res) => {
-    const authHeader = req.headers.authorization
-    const token = authHeader?.split(' ')[1]
+    // Suporte a token via cookie (HttpOnly) ou header Authorization
+    const token = req.cookies?.token || req.headers.authorization?.split(' ')[1]
 
     if (token) {
         try {

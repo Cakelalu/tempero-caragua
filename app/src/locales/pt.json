@@ -54,7 +54,7 @@
     "resultsFor": "Resultados para \"{{query}}\"",
     "noPostsFound": "Nenhuma postagem encontrada para \"{{query}}\".",
     "noUsersFound": "Nenhum usuário encontrado.",
-    "noPosts": "Nenhuma postagem encontrada.",
+    "noPosts": "Nenhuma postagem disponível.",
     "loadingMorePosts": "Carregando postagens...",
     "loadingMoreUsers": "Buscando mais usuários...",
     "loadMoreFavorites": "Carregar mais favoritos",
@@ -202,7 +202,8 @@
     "login": "Faça o login",
     "passwordTooShort": "A senha deve seguir às regras estabelecidas",
     "emailTaken": "Email já cadastrado",
-    "couldNotCreateUser": "Erro ao criar usuário"
+    "couldNotCreateUser": "Erro ao criar usuário",
+    "passwordRules": "A senha deve conter:\n• 8 ou mais caracteres\n• letra maiúscula\n• letra minúscula\n• número\n• caractere especial"
   },
   "forgotPassword": {
     "title": "Esqueci minha senha",
@@ -284,6 +285,30 @@
     "couldNotUpdateFavorite": "Não foi possível atualizar o favorito.",
     "errorUpdatingFavorite": "Erro ao atualizar favorito.",
     "removeFromFavorites": "Remover dos favoritos"
+  },
+  "twoFactor": {
+    "title": "Autenticação de Dois Fatores",
+    "verifyTitle": "Verificação em duas etapas",
+    "setupTitle": "Configure a autenticação de dois fatores",
+    "verifyDescription": "Um código de 6 dígitos foi enviado para seu e-mail.",
+    "setupDescription": "Como moderador, você deve configurar a autenticação de dois fatores para acessar o sistema.",
+    "codeLabel": "Código de verificação",
+    "verifyButton": "Verificar código",
+    "resendButton": "Não recebeu o código? Reenviar",
+    "backToLogin": "Voltar ao login",
+    "note": "Este código expira em 10 minutos.",
+    "codeSentToEmail": "Código enviado para seu e-mail.",
+    "invalidCode": "Código inválido ou expirado.",
+    "codeExpired": "O código expirou. Solicite um novo.",
+    "resendError": "Não foi possível reenviar o código.",
+    "codeResent": "Código reenviado para seu e-mail.",
+    "sessionExpired": "Sessão expirada. Faça login novamente.",
+    "setupSuccess": "Autenticação de dois fatores configurada com sucesso!",
+    "loginSuccess": "Login realizado com sucesso!",
+    "error": "Erro ao verificar o código.",
+    "twoFactorRequired": "A autenticação de dois fatores é necessária.",
+    "twoFactorSetupRequired": "Configuração de 2FA obrigatória para moderadores.",
+    "verifying": "Verificando..."
   },
   "dropdownMenu": {
     "myAccount": "Minha conta",

@@ -10,6 +10,9 @@ import { userRoutes } from './routes/user.routes'
 import { guestRoutes } from './routes/guest.routes'
 import { imageRoutes } from './routes/image.routes'
 import { moderadorRoutes } from './routes/moderador.routes'
+import { twoFactorRoutes } from './routes/twoFactor.routes'
+import { twoFactorRequired } from './middlewares/twoFactor-required'
+import { auth } from './middlewares/auth'
 import { prisma } from './libs/prisma'
 import { startPasswordResetCleanupJob } from './jobs/cleanup-password-reset'
 
@@ -45,10 +48,21 @@ server.use(cookieParser())
 server.use('/imagens', imageRoutes)
 
 server.use('/auth', authRoutes)
-server.use('/admin', adminRoutes)
-server.use('/user', userRoutes)
+
+// Rotas públicas de 2FA (enviar/verificar código com tempToken)
+server.use('/auth/two-factor', twoFactorRoutes)
+
+// Rotas autenticadas de 2FA (status/enable/disable)
+server.use('/user/two-factor', twoFactorRoutes)
+
+// Middleware: bloquear moderadores sem 2FA configurado em rotas protegidas
+server.use('/user', auth, twoFactorRequired, userRoutes)
+server.use('/moderador', auth, twoFactorRequired, moderadorRoutes)
+
+// Rotas admin (mesma proteção)
+server.use('/admin', auth, twoFactorRequired, adminRoutes)
+
 server.use('/guest', guestRoutes)
-server.use('/moderador', moderadorRoutes)
 server.use('/', mainRoutes)
 
 server.listen(port, () => {

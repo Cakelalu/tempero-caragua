@@ -11,6 +11,13 @@ export interface SendPasswordResetProps {
     lang?: 'pt' | 'en'
 }
 
+export interface SendTwoFactorCodeProps {
+    toEmail: string
+    toName: string
+    code: string
+    lang?: 'pt' | 'en'
+}
+
 export async function sendPasswordResetEmail({
     toEmail,
     toName,
@@ -90,5 +97,3 @@ export async function sendPasswordResetEmail({
         return { success: false, error: error.response?.body || error.message }
     }
 }
-
-

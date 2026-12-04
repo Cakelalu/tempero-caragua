@@ -23,6 +23,8 @@ import Profile from './pages/Profile'
 import Moderator from './pages/Moderator'
 import ForgotPassword from './pages/ForgotPassword'
 import ResetPassword from './pages/ResetPassword'
+import TwoFactorVerify from './pages/TwoFactorVerify'
+import { ToastProvider } from './context/ToastContext';
 import { ThemeProvider, initThemeMode } from "flowbite-react";
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from './lib/queryClient';
@@ -103,11 +105,15 @@ function InactivityWatcher() {
   return null;
 }
 
-// Intercepta respostas 401 de qualquer fetch e dispara logout automático
+// Intercepta respostas 401 de qualquer fetch e dispara logout automático.
+// Rotas de 2FA usam tempToken (não o token de sessão), então 401 ali não deve
+// forçar logout — apenas reporta erro de código/tempToken expirado.
 const originalFetch = window.fetch;
 window.fetch = async (input, init) => {
   const response = await originalFetch(input, init);
-  if (response.status === 401) {
+  const url = typeof input === "string" ? input : input?.url ?? "";
+  const isTwoFactor = url.includes("/auth/two-factor/");
+  if (response.status === 401 && !isTwoFactor) {
     window.dispatchEvent(new Event("auth-expired"));
   }
   return response;
@@ -118,10 +124,11 @@ createRoot(document.getElementById('root')).render(
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <I18nextProvider i18n={i18n}>
-          <BrowserRouter>
-            <AuthListener />
-            <InactivityWatcher />
-            <Routes>
+          <ToastProvider>
+            <BrowserRouter>
+              <AuthListener />
+              <InactivityWatcher />
+              <Routes>
               <Route element={<SiteLayout />}>
                 <Route index element={<Home />} />
                 <Route path="/sobre-nos" element={<SobreNos />} />
@@ -142,6 +149,7 @@ createRoot(document.getElementById('root')).render(
               <Route element={<AuthLayout />}>
                 <Route path="/cadastro" element={<Register />} />
                 <Route path="/login" element={<Login />} />
+                <Route path="/verificar-2fa" element={<TwoFactorVerify />} />
                 <Route path="/esqueci-minha-senha" element={<ForgotPassword />} />
                 <Route path="/reset-password" element={<ResetPassword />} />
               </Route>
@@ -150,7 +158,8 @@ createRoot(document.getElementById('root')).render(
                 <Route path="*" element={<NotFound />} />
               </Route>
             </Routes>
-          </BrowserRouter>
+            </BrowserRouter>
+          </ToastProvider>
         </I18nextProvider>
       </ThemeProvider>
     </QueryClientProvider>

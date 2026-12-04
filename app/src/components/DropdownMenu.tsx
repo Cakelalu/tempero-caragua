@@ -53,10 +53,11 @@ export default function Menu({ user }: MenuProps) {
             });
         } catch (error) {
             console.error("Erro ao invalidar token no servidor:", error);
-            // Mesmo se o backend falhar, prossegue com a limpeza local
         } finally {
-            // 2. Remove APENAS os dados de perfil (não faz localStorage.clear())
+            // 2. Limpa dados de sessão (incluindo resíduos de 2FA)
             localStorage.removeItem("user");
+            sessionStorage.removeItem("tempero_2fa_temp_token");
+            sessionStorage.removeItem("tempero_2fa_email");
 
             // 3. Notifica os componentes (Header, etc.) para atualizar o estado
             window.dispatchEvent(new Event("auth-change"));

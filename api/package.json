@@ -5,9 +5,9 @@
     "type": "module",
     "scripts": {
         "dev": "nodemon --exec tsx src/server.ts",
-        "build": "tsup src/server.ts --format cjs --clean",
+        "build": "prisma generate && tsup src/server.ts --format cjs --clean",
         "start": "node dist/server.cjs",
-        "postinstall": "prisma skills sync || exit 0"
+        "postinstall": "prisma generate && prisma skills sync || exit 0"
     },
     "dependencies": {
         "@getbrevo/brevo": "^6.2.0",

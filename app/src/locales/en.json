@@ -54,7 +54,7 @@
     "resultsFor": "Results for \"{{query}}\"",
     "noPostsFound": "No posts found for \"{{query}}\".",
     "noUsersFound": "No users found.",
-    "noPosts": "No posts found.",
+    "noPosts": "No posts available.",
     "loadingMorePosts": "Loading posts...",
     "loadingMoreUsers": "Searching for more users...",
     "loadMoreFavorites": "Load more favorites",
@@ -202,7 +202,8 @@
     "login": "Log in",
     "passwordTooShort": "The password must follow the established rules",
     "emailTaken": "Email already registered",
-    "couldNotCreateUser": "Error creating user"
+    "couldNotCreateUser": "Error creating user",
+    "passwordRules": "The password must contain:\n• 8 or more characters\n• an uppercase letter\n• a lowercase letter\n• a number\n• a special character"
   },
   "forgotPassword": {
     "title": "Forgot my password",
@@ -284,6 +285,30 @@
     "couldNotUpdateFavorite": "Could not update favorite.",
     "errorUpdatingFavorite": "Error updating favorite.",
     "removeFromFavorites": "Remove from favorites"
+  },
+  "twoFactor": {
+    "title": "Two-Factor Authentication",
+    "verifyTitle": "Two-step verification",
+    "setupTitle": "Set up two-factor authentication",
+    "verifyDescription": "A 6-digit code has been sent to your email.",
+    "setupDescription": "As a moderator, you must set up two-factor authentication to access the system.",
+    "codeLabel": "Verification code",
+    "verifyButton": "Verify code",
+    "resendButton": "Didn't receive the code? Resend",
+    "backToLogin": "Back to login",
+    "note": "This code expires in 10 minutes.",
+    "codeSentToEmail": "Code sent to your email.",
+    "invalidCode": "Invalid or expired code.",
+    "codeExpired": "The code has expired. Request a new one.",
+    "resendError": "Could not resend the code.",
+    "codeResent": "Code resent to your email.",
+    "sessionExpired": "Session expired. Please log in again.",
+    "setupSuccess": "Two-factor authentication set up successfully!",
+    "loginSuccess": "Login successful!",
+    "error": "Error verifying the code.",
+    "twoFactorRequired": "Two-factor authentication is required.",
+    "twoFactorSetupRequired": "2FA setup is required for moderators.",
+    "verifying": "Verifying..."
   },
   "dropdownMenu": {
     "myAccount": "My account",
