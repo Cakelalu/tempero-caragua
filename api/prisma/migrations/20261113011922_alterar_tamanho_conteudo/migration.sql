@@ -1,2 +1,2 @@
 -- AlterTable
-ALTER TABLE `post` MODIFY `conteudo` TEXT NOT NULL;
+ALTER TABLE `Post` MODIFY `conteudo` TEXT NOT NULL;

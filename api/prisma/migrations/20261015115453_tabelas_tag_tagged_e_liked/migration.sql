@@ -5,7 +5,7 @@
 
 */
 -- AlterTable
-ALTER TABLE `post` DROP COLUMN `tags`;
+ALTER TABLE `Post` DROP COLUMN `tags`;
 
 -- CreateTable
 CREATE TABLE `Liked` (
