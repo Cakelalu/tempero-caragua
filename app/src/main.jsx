@@ -7,6 +7,7 @@ import SiteLayout from './layouts/SiteLayout'
 import ErrorLayout from './layouts/ErrorLayout'
 import Contact from "./pages/Contact"
 import CreatePost from './pages/CreatePost'
+import SobreNos from './pages/SobreNos'
 import EditProfile from './pages/EditProfile'
 import Especiais from './pages/Especiais'
 import Favorites from './pages/Favorites'
@@ -123,6 +124,7 @@ createRoot(document.getElementById('root')).render(
             <Routes>
               <Route element={<SiteLayout />}>
                 <Route index element={<Home />} />
+                <Route path="/sobre-nos" element={<SobreNos />} />
                 <Route path="/contato" element={<Contact />} />
                 <Route path="/perfil" element={<Profile />} />
                 <Route path="/perfil/:id" element={<Profile />} />
