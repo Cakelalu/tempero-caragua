@@ -521,6 +521,8 @@ export const deletePost: RequestHandler = async (req: ExtendedRequest, res) => {
         await tx.tagged.deleteMany({ where: { postSlug: slug } })
         await tx.favorited.deleteMany({ where: { postSlug: slug } })
         await tx.liked.deleteMany({ where: { postSlug: slug } })
+        await tx.festivalPost.deleteMany({ where: { postSlug: slug } })
+        await tx.festivalPostRequest.deleteMany({ where: { postSlug: slug } })
         await tx.post.delete({ where: { slug } })
     })
 
@@ -779,6 +781,17 @@ export const unfollowUser: RequestHandler = async (req, res) => {
         return res.status(401).json({ error: 'Não autorizado' })
     }
     const { id: userId } = req.params
+    const existing = await prisma.followed.findUnique({
+        where: {
+            perfilId_seguidorId: {
+                perfilId: userId,
+                seguidorId: req.user.id
+            }
+        }
+    })
+    if (!existing) {
+        return res.status(404).json({ error: 'Você não está seguindo este usuário' })
+    }
     await prisma.followed.delete({
         where: {
             perfilId_seguidorId: {
@@ -816,6 +829,7 @@ export const getAccountProfile: RequestHandler = async (req: ExtendedRequest, re
     try {
         // 2. Determina qual usuário deve ser carregado: ID da URL (outro perfil) ou ID do logado (próprio perfil)
         const targetUserId = req.params.id || req.user.id;
+        const isOwnProfile = targetUserId === req.user.id;
 
         // 3. Lê a página atual enviada por query string
         const pageQuery = typeof req.query.page === 'string' ? req.query.page : undefined;
@@ -824,6 +838,7 @@ export const getAccountProfile: RequestHandler = async (req: ExtendedRequest, re
         const skip = (page - 1) * limit;
 
         // 4. Busca os dados essenciais e agrega os contadores de seguidores/seguindo em paralelo
+        //    email e numeroTel só são expostos para o próprio perfil
         const [profileData, userPosts, totalPostsAtivos, isFollowing] = await Promise.all([
             prisma.user.findUnique({
                 where: { id: targetUserId },
@@ -834,8 +849,7 @@ export const getAccountProfile: RequestHandler = async (req: ExtendedRequest, re
                     biografia: true,
                     imagemPerfil: true,
                     imagemBanner: true,
-                    numeroTel: true,
-                    email: true,
+                    ...(isOwnProfile ? { numeroTel: true, email: true } : {}),
                     _count: {
                         select: {
                             followed_followed_perfilIdTouser: true, // Seguidores
@@ -884,8 +898,7 @@ export const getAccountProfile: RequestHandler = async (req: ExtendedRequest, re
                 biografia: profileData.biografia,
                 imagemPerfil: profileData.imagemPerfil,
                 imagemBanner: profileData.imagemBanner,
-                numeroTel: profileData.numeroTel,
-                email: profileData.email,
+                ...(isOwnProfile ? { numeroTel: profileData.numeroTel, email: profileData.email } : {}),
                 isFollowing: !!isFollowing,
                 stats: {
                     postsCount: totalPostsAtivos,

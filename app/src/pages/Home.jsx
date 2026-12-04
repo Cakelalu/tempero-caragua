@@ -65,7 +65,7 @@ export default function Home() {
             className="w-full h-64 md:h-80 object-cover"
           />
         </div>
-        <div className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 w-full max-w-7xl mx-auto px-4 max-w-full">
+        <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 w-full max-w-7xl mx-auto px-4 max-w-full">
           {posts.length === 0 ? (
             <p className="col-span-full text-center text-gray-500 dark:text-[var(--color-text-muted-dark)]">
               {t("home.noPosts", "Nenhuma postagem disponível.")}

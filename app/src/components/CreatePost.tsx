@@ -6,7 +6,7 @@ import { upload } from '@imagekit/react';
 import { FiHash, FiImage, FiX } from 'react-icons/fi';
 import { useTranslation } from "react-i18next";
 
-const API_URL = (import.meta.env.VITE_PUBLIC_API_URL).replace(/\/$/, '');
+const API_URL = (import.meta.env.VITE_PUBLIC_API_URL || "http://localhost:4500").replace(/\/$/, '');
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 const MAX_IMAGES = 5;
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { toProxyUrl } from "../utils/imageProxy";
 import { useTranslation } from "react-i18next";
 
@@ -79,11 +80,11 @@ export default function Festivals() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {festivais.map((festival) => (
-              <a
+              <Link
                 key={festival.id}
-                href={`/festival/${festival.nome.toLowerCase().replace(/\s+/g, "-")}`}
+                to={`/festival/${festival.nome.toLowerCase().replace(/\s+/g, "-")}`}
                 className="block rounded-xl overflow-hidden bg-white border border-gray-100 shadow-sm hover:shadow-md transition-colors dark:bg-[var(--color-pallete-card-dark)] dark:border-[var(--color-pallete-gray-dark)]"
               >
                 <div className="relative h-64 w-full bg-gray-200 dark:bg-[var(--color-pallete-gray-dark)]">
@@ -112,7 +113,7 @@ export default function Festivals() {
                     {festival.local && <span>• {festival.local}</span>}
                   </div>
                 </div>
-              </a>
+              </Link>
             ))}
           </div>
         )}

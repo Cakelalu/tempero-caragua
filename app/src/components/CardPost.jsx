@@ -45,10 +45,10 @@ export default function CardPost({
     return (
         <a
             href={href}
-            className="block rounded-xl overflow-hidden transition-transform duration-150 ease-out hover:-translate-y-1 bg-white border border-gray-100 dark:bg-[var(--color-pallete-card-dark)] dark:border-[var(--color-pallete-gray-dark)]"
+            className="block rounded-xl overflow-hidden transition-transform duration-150 ease-out hover:-translate-y-1 bg-gray-100 border border-gray-200 dark:bg-[var(--color-pallete-card-dark)] dark:border-[var(--color-pallete-gray-dark)]"
         >
             {/* Wrapper do banner: quadrado em mobile, retangular em desktop */}
-            <div className="relative h-48 sm:h-64 w-full bg-gray-200 dark:bg-[var(--color-pallete-gray-dark)]">
+            <div className="relative h-48 sm:h-64 w-full bg-gray-300 dark:bg-[var(--color-pallete-gray-dark)]">
                 {/* Imagem quadrada estilo Instagram em mobile (foto em destaque, sem texto) */}
                 {bannerImage ? (
                     <img
@@ -84,15 +84,15 @@ export default function CardPost({
                             }}
                         />
                     ) : (
-                        <div className="w-16 h-16 rounded-full bg-gray-200 dark:bg-[var(--color-pallete-gray-dark)] flex items-center justify-center shadow-sm">
+                        <div className="w-16 h-16 rounded-full bg-gray-300 dark:bg-[var(--color-pallete-gray-dark)] flex items-center justify-center shadow-sm">
                             <span className="text-gray-400 dark:text-[var(--color-text-muted-dark)]">?</span>
                         </div>
                     )}
                 </div>
             </div>
 
-            {/* Corpo do card: oculto em mobile, visível em desktop */}
-            <div className="hidden sm:block px-4 sm:px-5 pb-4 sm:pb-6 pt-2 sm:pt-10 text-left sm:text-center">
+            {/* Corpo do card: visível em todos os tamanhos (layout compacto em mobile). Parte de baixo acinzentada para diferenciar da imagem. */}
+            <div className="px-3 sm:px-5 pb-3 sm:pb-6 pt-2 sm:pt-10 text-left sm:text-center bg-gray-100 dark:bg-[var(--color-pallete-card-dark)]">
                 <h3
                     className="mb-1 sm:mb-1.5 font-bold text-gray-900 dark:text-[var(--color-text-primary-dark)] line-clamp-2 text-sm sm:text-base leading-tight"
                     style={{ WebkitLineClamp: 2 }}

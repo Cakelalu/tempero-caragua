@@ -8,7 +8,7 @@ export const getPost: RequestHandler = async (req: any, res: any) => {
     }
 
     const post = await prisma.post.findUnique({
-        where: { slug },
+        where: { slug, dataDelecao: null },
         include: {
             user: {
                 select: {
@@ -31,8 +31,21 @@ export const getPost: RequestHandler = async (req: any, res: any) => {
         return res.status(404).json({ error: 'Postagem não encontrada' })
     }
 
-    res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=600')
-    res.status(200).json({ post })
+    let userLiked = false
+    let userFavorited = false
+    if (req.user) {
+        const alreadyLiked = await prisma.liked.findFirst({
+            where: { userId: req.user.id, postSlug: slug }
+        })
+        const alreadyFavorited = await prisma.favorited.findFirst({
+            where: { userId: req.user.id, postSlug: slug }
+        })
+        userLiked = !!alreadyLiked
+        userFavorited = !!alreadyFavorited
+    }
+
+    res.setHeader('Cache-Control', 'private, max-age=0, must-revalidate')
+    res.status(200).json({ post: { ...post, userLiked, userFavorited } })
 }
 
 export const getPostWithTags: RequestHandler = async (req: any, res) => {
@@ -240,7 +253,7 @@ export const getFestivais = async (_req: any, res: any) => {
     try {
         const festivais = await prisma.festival.findMany({
             include: {
-                posts: {
+                festivalPost: {
                     include: {
                         post: {
                             select: {
@@ -266,8 +279,8 @@ export const getFestivais = async (_req: any, res: any) => {
             imagem: f.imagem,
             criadoEm: f.criadoEm,
             atualizadoEm: f.atualizadoEm,
-            postCount: f.posts?.length || 0,
-            posts: f.posts?.map((fp: any) => ({
+            postCount: f.festivalPost?.length || 0,
+            posts: f.festivalPost?.map((fp: any) => ({
                 ...fp.post,
                 imagens: fp.post.imagens ? JSON.parse(fp.post.imagens) : null,
             })) || [],
@@ -285,16 +298,20 @@ export const getFestivalBySlug = async (req: any, res: any) => {
     try {
         const { slug } = req.params
 
+        // Normaliza o slug: converte hífens de volta para espaços para buscar pelo nome do festival.
+        // O frontend monta o slug como nome.toLowerCase().replace(/\s+/g, '-'), então "Festival de Verão"
+        // vira "festival-de-verão" na URL. Sem essa normalização, o contains nunca casa (espaço vs hífen).
+        const nomeBusca = slug.replace(/-/g, ' ')
+
         // Busca por nome (case insensitive, permite espaços/hífens)
         const festival = await prisma.festival.findFirst({
             where: {
                 nome: {
-                    contains: slug,
-                    mode: 'insensitive',
+                    contains: nomeBusca,
                 },
             },
             include: {
-                posts: {
+                festivalPost: {
                     include: {
                         post: {
                             include: {
@@ -340,7 +357,7 @@ export const getFestivalBySlug = async (req: any, res: any) => {
             imagem: festival.imagem,
             criadoEm: festival.criadoEm,
             atualizadoEm: festival.atualizadoEm,
-            posts: festival.posts?.map((fp: any) => ({
+            posts: festival.festivalPost?.map((fp: any) => ({
                 ...fp.post,
                 imagens: fp.post.imagens ? JSON.parse(fp.post.imagens) : null,
             })) || [],

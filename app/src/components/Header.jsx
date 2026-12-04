@@ -1,4 +1,4 @@
-import { NavLink, useLocation } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import Menu from "./DropdownMenu";
 import Preferences from "./preferences/Preferences";
 import { useState, useEffect } from "react";
@@ -12,11 +12,6 @@ export default function Header() {
     }
 
     const [menuOpen, setMenuOpen] = useState(false);
-    const location = useLocation();
-
-    useEffect(() => {
-        setMenuOpen(false);
-    }, [location]);
 
     const [user, setUser] = useState(() => {
         try {
@@ -56,7 +51,7 @@ export default function Header() {
                 </NavLink>
 
                 <button
-                    className="lg:hidden text-pallete-light-yellow text-2xl"
+                    className="md:hidden text-pallete-light-yellow text-2xl"
                     onClick={() => setMenuOpen(!menuOpen)}
                     aria-label={t("header.menu", "Abrir menu")}
                 >
@@ -64,23 +59,35 @@ export default function Header() {
                 </button>
             </div>
 
-            <nav className={`${menuOpen ? "flex" : "hidden"} flex-col lg:flex lg:flex-row justify-evenly items-center gap-4 lg:gap-18 w-full lg:w-auto mt-4 lg:mt-0`}>
-                <NavLink to="/festivais" className={navLinkClass}>
+            <nav className={`${menuOpen ? "flex" : "hidden"} flex-col md:flex md:flex-row justify-evenly items-center gap-4 md:gap-18 w-full md:w-auto mt-4 md:mt-0`}>
+                <NavLink
+                    to="/festivais"
+                    className={navLinkClass}
+                    onClick={() => setMenuOpen(false)}
+                >
                     {t("header.festivals", "Festivais")}
                 </NavLink>
-                <NavLink to="/explorar" className={navLinkClass}>
+                <NavLink
+                    to="/explorar"
+                    className={navLinkClass}
+                    onClick={() => setMenuOpen(false)}
+                >
                     {t("header.explore", "Explorar")}
                 </NavLink>
-                <NavLink to="/favoritos" className={navLinkClass}>
+                <NavLink
+                    to="/favoritos"
+                    className={navLinkClass}
+                    onClick={() => setMenuOpen(false)}
+                >
                     {t("header.favorites", "Favoritos")}
                 </NavLink>
             </nav>
 
-            <div className={`${menuOpen ? "flex" : "hidden"} lg:flex h-max flex-col lg:flex-row justify-evenly items-center gap-4 lg:gap-8 w-full lg:w-auto mt-4 lg:mt-0`}>
+            <div className={`${menuOpen ? "flex" : "hidden"} md:flex h-max flex-col md:flex-row justify-evenly items-center gap-4 md:gap-8 w-full md:w-auto mt-4 md:mt-0`}>
                 <Preferences />
             </div>
 
-            <div className={`${menuOpen ? "flex" : "hidden"} lg:flex h-max font-bold text-xl mt-4 lg:mt-0`}>
+            <div className={`${menuOpen ? "flex" : "hidden"} md:flex h-max font-bold text-xl mt-4 md:mt-0 items-center`}>
                 {user ? (
                     <Menu user={user} />
                 ) : (

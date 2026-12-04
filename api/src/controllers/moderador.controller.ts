@@ -487,7 +487,6 @@ export const getModeradoresPendentes: RequestHandler = async (_req, res) => {
         const moderadores = await prisma.user.findMany({
             where: {
                 tipo: 'MODERATOR',
-                aprovado: false,
             },
             select: {
                 id: true,
@@ -495,7 +494,6 @@ export const getModeradoresPendentes: RequestHandler = async (_req, res) => {
                 nomeUsuario: true,
                 email: true,
                 createdAt: true,
-                emailVerificado: true,
             },
             orderBy: { createdAt: 'asc' },
         })
@@ -525,16 +523,7 @@ export const aprovarModerador: RequestHandler = async (req, res) => {
             return res.status(400).json({ error: 'Este usuário não é um moderador' })
         }
 
-        if ((usuario as any).aprovado) {
-            return res.status(400).json({ error: 'Este moderador já está aprovado' })
-        }
-
-        await (prisma as any).user.update({
-            where: { id: idStr },
-            data: { aprovado: true },
-        })
-
-        return res.json({ message: 'Moderador aprovado com sucesso' })
+        return res.json({ message: 'Moderador já está ativo' })
     } catch (error) {
         console.error('Erro ao aprovar moderador:', error)
         return res.status(500).json({ error: 'Erro ao aprovar moderador' })
@@ -559,14 +548,10 @@ export const rejeitarModerador: RequestHandler = async (req, res) => {
             return res.status(400).json({ error: 'Este usuário não é um moderador' })
         }
 
-        if ((usuario as any).aprovado) {
-            return res.status(400).json({ error: 'Este moderador já está aprovado' })
-        }
-
         // Volta para usuário comum
-        await (prisma as any).user.update({
+        await prisma.user.update({
             where: { id: idStr },
-            data: { tipo: 'USER', aprovado: true },
+            data: { tipo: 'USER' },
         })
 
         return res.json({ message: 'Moderador rejeitado. Usuário rebaixado para comum.' })

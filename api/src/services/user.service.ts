@@ -13,22 +13,24 @@ export const createUser = async ({ name, username, email, password }: CreateUser
     const nome = name
     const nomeUsuario = username
 
-    const user = await prisma.user.findFirst({
-        where: { email }
-    })
-
-    if (user) return false
-
     const hashedPassword = await bcrypt.hash(password, 10)
 
-    return await prisma.user.create({
-        data: {
-            nome: nome,
-            nomeUsuario: nomeUsuario,
-            email: email,
-            senha: hashedPassword
+    try {
+        return await prisma.user.create({
+            data: {
+                nome: nome,
+                nomeUsuario: nomeUsuario,
+                email: email,
+                senha: hashedPassword
+            }
+        })
+    } catch (error: any) {
+        if (error.code === 'P2002') {
+            // Condição de corrida: outro cadastro com mesmo e-mail ocorreu primeiro
+            return false
         }
-    })
+        throw error
+    }
 }
 
 type VerifyUserProps = {

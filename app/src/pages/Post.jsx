@@ -55,6 +55,13 @@ export default function Post() {
         setPost(postData);
         setLikesCount(postData._count?.liked || 0);
         setCommentsCount(postData._count?.comentario || 0);
+        // Sincroniza estados de like/favorite com a verdade do servidor
+        if (postData.userLiked !== undefined) {
+          setIsLiked(postData.userLiked);
+        }
+        if (postData.userFavorited !== undefined) {
+          setIsFavorited(postData.userFavorited);
+        }
       } catch (loadError) {
         if (loadError.name !== "AbortError") {
           setError(loadError.message || t("post.couldNotLoadPost", "Erro ao carregar a postagem."));

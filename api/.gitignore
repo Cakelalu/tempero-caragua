@@ -13,6 +13,8 @@ out/
 
 # Generated files
 /src/generated/
+scripts/
+scripts/*
 
 # Logs
 logs/

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import { toProxyUrl } from "../utils/imageProxy";
 import { withImageKitTransform } from "../utils/imageTransform";
 import { useTranslation } from "react-i18next";
@@ -216,8 +216,8 @@ export default function Festival() {
 
               return (
                 <div key={post.slug} className="relative group">
-                  <a
-                    href={`/posts/${post.slug}`}
+                  <Link
+                    to={`/posts/${post.slug}`}
                     className="block rounded-xl overflow-hidden bg-white border border-gray-100 shadow-sm hover:shadow-md transition-colors dark:bg-[var(--color-pallete-card-dark)] dark:border-[var(--color-pallete-gray-dark)]"
                   >
                     <div className="relative h-48 w-full bg-gray-200 dark:bg-[var(--color-pallete-gray-dark)]">
@@ -247,7 +247,7 @@ export default function Festival() {
                         {new Date(post.dataPostagem).toLocaleDateString("pt-BR")}
                       </p>
                     </div>
-                  </a>
+                  </Link>
 
                   {/* Botão para pedir inclusão no festival */}
                   <button

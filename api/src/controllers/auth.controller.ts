@@ -346,7 +346,7 @@ export const logout: RequestHandler = async (req, res) => {
         try {
             const decoded = verifyJWT(token) as any
             if (decoded?.jti) {
-                await prisma.revokedtoken.create({
+                await prisma.revokedToken.create({
                     data: {
                         id: v4(),
                         jti: decoded.jti,
