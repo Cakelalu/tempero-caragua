@@ -20,7 +20,7 @@ export default function Moderator() {
   const [denunciasModalOpen, setDenunciasModalOpen] = useState(false);
   const [banirModalOpen, setBanirModalOpen] = useState(false);
 
-  const API_URL = `${import.meta.env.VITE_PUBLIC_API_URL}`;
+  const API_URL = (import.meta.env.VITE_PUBLIC_API_URL || 'http://localhost:4500').replace(/\/$/, '');
 
   const getUserLogged = useCallback(() => {
     try {
@@ -44,47 +44,57 @@ export default function Moderator() {
     }
 
     try {
-      const postsRes = await fetch(`${API_URL}/moderador/posts-mais-curtidos?limit=10`, {
-        method: 'GET',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-      });
+      // Carregar todos os relatórios em paralelo
+      const [
+        postsRes,
+        usuariosRes,
+        novosRes,
+        bansRes,
+        reqsRes
+      ] = await Promise.all([
+        fetch(`${API_URL}/moderador/posts-mais-curtidos?limit=10`, {
+          method: 'GET',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+        }),
+        fetch(`${API_URL}/moderador/usuarios-mais-postagens?limit=10`, {
+          method: 'GET',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+        }),
+        fetch(`${API_URL}/moderador/ultimos-usuarios?limit=10`, {
+          method: 'GET',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+        }),
+        fetch(`${API_URL}/moderador/historico-banimentos?limit=10`, {
+          method: 'GET',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+        }),
+        fetch(`${API_URL}/moderador/festival-requests`, {
+          method: 'GET',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+        }),
+      ]);
+
       if (!postsRes.ok) throw new Error(t("moderator.erroPostsCurtidos", "Não foi carregar postagens mais curtidas."));
       const postsData = await postsRes.json();
       setPostsCurtidos(postsData.data || postsData || []);
 
-      const usuariosRes = await fetch(`${API_URL}/moderador/usuarios-mais-postagens?limit=10`, {
-        method: 'GET',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-      });
       if (!usuariosRes.ok) throw new Error(t("moderator.erroUsuariosPosts", "Não foi carregar usuários com mais postagens."));
       const usuariosData = await usuariosRes.json();
       setUsuariosMaisPosts(usuariosData.data || usuariosData || []);
 
-      const novosRes = await fetch(`${API_URL}/moderador/ultimos-usuarios?limit=10`, {
-        method: 'GET',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-      });
       if (!novosRes.ok) throw new Error(t("moderator.erroNovosUsuarios", "Não foi carregar últimos usuários cadastrados."));
       const novosData = await novosRes.json();
       setUsuariosNovos(novosData.data || novosData || []);
 
-      const bansRes = await fetch(`${API_URL}/moderador/historico-banimentos?limit=10`, {
-        method: 'GET',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-      });
       if (!bansRes.ok) throw new Error(t("moderator.erroBanimentos", "Não foi carregar histórico de banimentos."));
       const bansData = await bansRes.json();
       setBanimentos(bansData.data || bansData || []);
 
-      const reqsRes = await fetch(`${API_URL}/moderador/festival-requests`, {
-        method: 'GET',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-      });
       if (!reqsRes.ok) throw new Error(t("moderator.erroGeral", "Erro ao carregar requisições de festival."));
       const reqsData = await reqsRes.json();
       setRequisicoesFestival(reqsData.data || reqsData || []);
@@ -93,7 +103,7 @@ export default function Moderator() {
     } finally {
       setLoading(false);
     }
-  }, [userLogged]);
+  }, [userLogged, API_URL, t]);
 
   useEffect(() => {
     async function load() {
@@ -121,7 +131,7 @@ export default function Moderator() {
         credentials: 'include',
       });
       if (!res.ok) throw new Error(t("moderator.erroDesbanir", "Não foi possível desfazer o banimento."));
-      carregarRelatorios();
+      await carregarRelatorios();
     } catch (err) {
       setError(err.message || t("moderator.erroDesbanir", "Não foi possível desfazer o banimento."));
     }
@@ -136,7 +146,7 @@ export default function Moderator() {
         credentials: 'include',
       });
       if (!res.ok) throw new Error(t("moderator.erroGeral", "Erro ao aprovar requisição."));
-      carregarRelatorios();
+      await carregarRelatorios();
     } catch (err) {
       setError(err.message || t("moderator.erroGeral", "Erro ao aprovar requisição."));
     }
@@ -151,12 +161,30 @@ export default function Moderator() {
         credentials: 'include',
       });
       if (!res.ok) throw new Error(t("moderator.erroGeral", "Erro ao rejeitar requisição."));
-      carregarRelatorios();
+      await carregarRelatorios();
     } catch (err) {
       setError(err.message || t("moderator.erroGeral", "Erro ao rejeitar requisição."));
     }
   };
 
+  // Se não está autenticado, mostrar aviso
+  if (!userLogged) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-pallete-background dark:bg-[var(--color-pallete-surface-dark)] text-center p-6">
+        <div className="text-red-500 dark:text-red-400 font-medium mb-4">
+          {t("moderator.notLogged", "Usuário não autenticado.")}
+        </div>
+        <button
+          onClick={() => window.location.href = "/login"}
+          className="bg-pallete-green text-white px-6 py-2 rounded-lg hover:opacity-90 transition-colors"
+        >
+          {t("common.tryAgain", "Fazer login")}
+        </button>
+      </div>
+    );
+  }
+
+  // Se está carregando, mostrar loading
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-pallete-background dark:bg-[var(--color-pallete-surface-dark)]">
@@ -167,20 +195,7 @@ export default function Moderator() {
     );
   }
 
-  if (error) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center text-center p-6 bg-pallete-background dark:bg-[var(--color-pallete-surface-dark)]">
-        <div className="text-red-500 dark:text-red-400 font-medium mb-4">{error}</div>
-        <button
-          onClick={carregarRelatorios}
-          className="bg-pallete-green text-white px-6 py-2 rounded-lg hover:opacity-90 transition-colors"
-        >
-          {t("common.tryAgain", "Tentar novamente")}
-        </button>
-      </div>
-    );
-  }
-
+  // Se há erro, mostrar erro mas ainda permitir abrir modais
   return (
     <div className="min-h-screen bg-pallete-background dark:bg-[var(--color-pallete-surface-dark)] text-pallete-dark-green dark:text-[var(--color-text-primary-dark)]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -199,6 +214,19 @@ export default function Moderator() {
             </div>
           )}
         </header>
+
+        {/* Erro de carregamento (se houver) */}
+        {error && (
+          <div className="mb-6 p-4 rounded-lg bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-400 border border-red-100 dark:border-red-900/20">
+            <p className="text-sm font-medium">{error}</p>
+            <button
+              onClick={carregarRelatorios}
+              className="mt-2 text-xs text-pallete-green dark:text-pallete-green underline"
+            >
+              {t("common.tryAgain", "Tentar novamente")}
+            </button>
+          </div>
+        )}
 
         {/* Ações rápidas */}
         <div className="mb-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
